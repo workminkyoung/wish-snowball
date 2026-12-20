@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wish Snowball — 위시 스노우볼</title>
+<meta name="description" content="갖고 싶은 크리스마스 선물을 스노우볼에 담아 보내세요. 받는 사람이 폰을 흔들면 눈보라 속에서 선물이 나타나요.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="스노우볼이 도착했어요">
+<meta property="og:description" content="스노우볼을 흔들면 눈 속에 숨은 선물이 나타나요">
+<meta name="theme-color" content="#0b0b0c" id="themeColor">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Serif+KR:wght@400;500&display=swap">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<style>
+/* ---------- theme tokens (one palette per reference mood) ---------- */
+:root,[data-theme=midnight]{
+  --bg:#0b0b0c; --panel:#0e0e0f; --stage:#060607; --ink:#efede8;
+  --muted:rgba(239,237,232,.62); --faint:rgba(239,237,232,.38);
+  --line:rgba(239,237,232,.11); --line2:rgba(239,237,232,.24);
+  --btn:#efede8; --btnInk:#0b0b0c; --chip:rgba(14,14,15,.62); --card:rgba(14,14,15,.92);
+  --fade:rgba(8,8,9,.94); --vig:rgba(0,0,0,.6);
+}
+[data-theme=olive]{
+  --bg:#1a2210; --panel:#1c2512; --stage:#28331a; --ink:#ece8d7;
+  --muted:rgba(236,232,215,.64); --faint:rgba(236,232,215,.4);
+  --line:rgba(236,232,215,.12); --line2:rgba(236,232,215,.26);
+  --btn:#ece8d7; --btnInk:#1a2210; --chip:rgba(26,34,16,.6); --card:rgba(27,35,17,.93);
+  --fade:rgba(24,31,15,.94); --vig:rgba(8,12,4,.5);
+}
+[data-theme=ivory]{
+  --bg:#f2ede4; --panel:#f6f2eb; --stage:#e8e1d5; --ink:#2a2622;
+  --muted:rgba(42,38,34,.64); --faint:rgba(42,38,34,.42);
+  --line:rgba(42,38,34,.12); --line2:rgba(42,38,34,.26);
+  --btn:#2a2622; --btnInk:#f6f2eb; --chip:rgba(246,242,235,.74); --card:rgba(247,243,236,.95);
+  --fade:rgba(242,237,228,.95); --vig:rgba(110,95,75,.16);
+}
+:root{
+  --serif:'Noto Serif KR',serif;
+  --latin:'Cormorant Garamond','Noto Serif KR',Georgia,serif;
+  --sans:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{font-family:var(--sans);font-weight:400;color:var(--ink);background:var(--bg);min-height:100dvh;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;transition:background-color .6s var(--ease),color .6s var(--ease)}
+button,input,textarea{font:inherit;color:inherit}
+.serif{font-family:var(--serif);font-weight:500;letter-spacing:-.025em}
+.wordmark{font-family:var(--latin);font-weight:600;font-size:14px;letter-spacing:.36em;text-transform:uppercase}
+.micro{font-size:11px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--faint)}
+
+/* ---------- stage ---------- */
+#stage{position:relative;overflow:hidden;background:var(--stage);transition:background-color .6s}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none;-webkit-user-select:none;user-select:none}
+.stage-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-size:12px;letter-spacing:.2em;text-transform:uppercase;z-index:2;background:var(--stage);transition:opacity 1.1s var(--ease)}
+.stage-loading.gone{opacity:0;pointer-events:none}
+.spinner{width:14px;height:14px;border-radius:50%;border:1px solid var(--line2);border-top-color:var(--ink);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage-tools{position:absolute;left:20px;right:20px;bottom:20px;display:flex;justify-content:space-between;align-items:center;z-index:3;pointer-events:none}
+.stage-tools>*{pointer-events:auto}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border-radius:999px;background:var(--chip);border:1px solid var(--line2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-size:12.5px;color:var(--ink);letter-spacing:.02em}
+button.chip{cursor:pointer;transition:background .2s,border-color .2s}
+button.chip:hover{border-color:var(--ink)}
+.chip.label{color:var(--muted)}
+.mode-view .stage-tools{display:none}
+@media (max-width:520px){.wide-only{display:none}}
+
+/* ---------- create ---------- */
+.mode-create{display:grid;grid-template-columns:minmax(380px,460px) 1fr}
+.mode-create #stage{grid-column:2;grid-row:1;position:sticky;top:0;height:100dvh;touch-action:pan-y}
+.mode-create #create{grid-column:1;grid-row:1;padding:52px 44px 40px;background:var(--panel);border-right:1px solid var(--line);min-height:100dvh;transition:background-color .6s}
+.mode-view #create{display:none}
+.c-head h1{font-size:29px;line-height:1.45;margin:22px 0 14px}
+.lead{color:var(--muted);font-size:14.5px;line-height:1.75}
+.step{margin-top:44px}
+.step-title{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:500;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.step-title .micro{letter-spacing:.16em}
+.drop{display:block;position:relative;border:1px solid var(--line2);border-radius:3px;cursor:pointer;transition:border-color .25s,background .25s}
+.drop:hover,.drop.over{border-color:var(--ink)}
+.drop-empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:34px 20px}
+.drop-empty strong{font-size:14.5px;font-weight:500}
+.drop-empty span{font-size:12.5px;color:var(--faint);line-height:1.6}
+.drop-icon{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line2);color:var(--ink);margin-bottom:6px}
+.drop-filled{display:flex;align-items:center;gap:16px;padding:14px}
+.drop-filled img{width:60px;height:60px;object-fit:cover;border-radius:2px;background:#fff;flex:none}
+.drop-filled strong{display:block;font-size:14.5px;font-weight:500;margin-bottom:3px}
+.drop-filled span{font-size:12.5px;color:var(--faint)}
+.drop.busy::after{content:"사진을 담는 중";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--muted);font-size:13px;letter-spacing:.06em}
+.bg-controls{margin-top:4px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row strong{display:block;font-size:14px;font-weight:500}
+.row small{display:block;font-size:12px;color:var(--faint);margin-top:3px}
+.range-row span{font-size:14px;white-space:nowrap}
+.range-row.disabled{opacity:.3;pointer-events:none}
+.note{font-size:12px;color:var(--faint);line-height:1.65}
+.bg-controls .note:not(:empty){padding:12px 0 0;color:var(--muted)}
+.switch{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;border:1px solid var(--line2);background:transparent;position:relative;cursor:pointer;transition:background .25s,border-color .25s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--faint);transition:transform .3s var(--ease),background .25s}
+.switch:checked{background:var(--ink);border-color:var(--ink)}
+.switch:checked::after{transform:translateX(18px);background:var(--bg)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;max-width:200px;height:24px;background:transparent;cursor:pointer;--p:42%}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:linear-gradient(90deg,var(--ink) var(--p),var(--line2) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:-6.5px}
+input[type=range]::-moz-range-track{height:1px;background:var(--line2)}
+input[type=range]::-moz-range-progress{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--ink)}
+/* theme picker */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme-opt{display:flex;flex-direction:column;gap:10px;padding:8px 8px 12px;border:1px solid var(--line);border-radius:3px;background:transparent;cursor:pointer;text-align:left;transition:border-color .25s}
+.theme-opt:hover{border-color:var(--line2)}
+.theme-opt[aria-checked=true]{border-color:var(--ink)}
+.mini{display:block;width:100%;aspect-ratio:1/1.08;border-radius:2px;background:radial-gradient(90% 70% at 50% 35%,var(--w2),var(--w));position:relative;overflow:hidden}
+.mini::before{content:"";position:absolute;left:50%;top:20%;width:46%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;border:1px solid var(--g);background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.4),rgba(255,255,255,.05) 55%)}
+.mini::after{content:"";position:absolute;left:50%;top:61%;width:40%;height:15%;transform:translateX(-50%);background:var(--b);border-radius:1px;box-shadow:0 6px 10px -4px rgba(0,0,0,.35)}
+.theme-opt .t-en{font-family:var(--latin);font-weight:600;font-size:13px;letter-spacing:.2em;text-transform:uppercase;padding-left:2px}
+.theme-opt .t-ko{font-size:11.5px;color:var(--faint);margin-top:-6px;padding-left:2px}
+/* fields */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.field{display:block;position:relative;margin-bottom:18px}
+.field>span{display:block;font-size:12px;color:var(--faint);margin-bottom:4px;letter-spacing:.02em}
+.field input,.field textarea{width:100%;background:transparent;border:0;border-bottom:1px solid var(--line2);border-radius:0;padding:10px 0;font-size:15px;outline:none;transition:border-color .25s;resize:none;line-height:1.55}
+.field input::placeholder,.field textarea::placeholder{color:var(--faint);opacity:.7}
+.field input:focus,.field textarea:focus{border-bottom-color:var(--ink)}
+.count{position:absolute;right:0;bottom:-18px;font-style:normal;font-size:11px;color:var(--faint)}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:50px;padding:0 22px;border-radius:2px;border:1px solid var(--line2);background:transparent;font-size:14px;font-weight:500;letter-spacing:.06em;cursor:pointer;text-decoration:none;color:var(--ink);transition:transform .15s,background .25s,border-color .25s,opacity .25s;white-space:nowrap}
+.btn:active{transform:scale(.985)}
+.btn.primary{border-color:var(--btn);background:var(--btn);color:var(--btnInk)}
+.btn.primary:hover{opacity:.9}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.big{width:100%;height:56px;font-size:14.5px}
+.btn.small{height:36px;padding:0 14px;font-size:12.5px}
+.btn:disabled{opacity:.28;cursor:not-allowed}
+#makeBtn{margin-top:36px}
+.hint-under{text-align:center;font-size:12px;color:var(--faint);margin-top:12px}
+.result{margin-top:28px;padding:24px 0 4px;border-top:1px solid var(--line)}
+.result-title{font-size:19px;margin-bottom:16px}
+.linkbox{display:flex;gap:8px;align-items:center;border:1px solid var(--line2);border-radius:2px;padding:5px 5px 5px 14px}
+.linkbox input{flex:1;min-width:0;background:transparent;border:0;outline:none;font-size:12.5px;color:var(--muted)}
+.result-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+.c-foot{margin-top:56px;text-align:center}
+@media (max-width:860px){
+  .mode-create{display:block}
+  .mode-create #stage{position:relative;height:min(64dvh,620px)}
+  .mode-create #create{padding:34px 22px 36px;border-right:0;min-height:0}
+  .c-head h1{font-size:25px;margin-top:16px}
+}
+
+/* ---------- view (받는 사람) ---------- */
+.mode-view{height:100dvh;overflow:hidden;overscroll-behavior:none}
+.mode-view #stage{position:fixed;inset:0;touch-action:none}
+.mode-create #viewUI{display:none}
+#viewUI{position:fixed;inset:0;z-index:5;pointer-events:none}
+.v-top{position:absolute;top:calc(26px + env(safe-area-inset-top));left:0;right:0;text-align:center}
+.v-from{font-family:var(--serif);font-size:13px;margin-top:8px;color:var(--muted);letter-spacing:.02em}
+.v-intro{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;padding:0 30px calc(46px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent 44%,var(--fade) 80%);transition:opacity .9s var(--ease),visibility .9s}
+.v-intro.gone{opacity:0;visibility:hidden}
+.v-intro h2{font-size:25px;line-height:1.5;margin:14px 0 12px;white-space:pre-line;word-break:keep-all}
+.v-sub{color:var(--muted);font-size:14px;line-height:1.75;margin-bottom:30px}
+.v-intro .btn{max-width:320px}
+.v-hint{position:absolute;left:50%;bottom:calc(32px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:auto;transition:opacity .6s}
+.v-hint.fade{opacity:0;pointer-events:none}
+.v-hint-row{display:flex;align-items:center;gap:12px;padding:12px 22px 12px 18px;border-radius:999px;background:var(--chip);border:1px solid var(--line2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:14px;white-space:nowrap}
+.v-bar{width:140px;height:1px;background:var(--line2);overflow:hidden}
+.v-bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .25s}
+.linkish{background:none;border:0;color:var(--faint);font-size:12.5px;letter-spacing:.02em;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2);cursor:pointer}
+.ico{flex:none;position:relative}
+.ico.phone{width:13px;height:21px;border:1.5px solid var(--ink);border-radius:3px;animation:shakeIco 1.6s ease-in-out infinite;transform-origin:50% 85%}
+.ico.phone::after{content:"";position:absolute;left:50%;bottom:2px;width:3px;height:1.5px;margin-left:-1.5px;background:var(--ink)}
+.ico.drag{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--ink);animation:dragIco 1.6s ease-in-out infinite}
+.ico.drag::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--ink)}
+@keyframes shakeIco{0%,55%,100%{transform:rotate(0)}10%{transform:rotate(-16deg)}20%{transform:rotate(14deg)}30%{transform:rotate(-11deg)}40%{transform:rotate(8deg)}}
+@keyframes dragIco{0%,60%,100%{transform:translateX(0)}15%{transform:translateX(-5px)}30%{transform:translateX(5px)}45%{transform:translateX(-3px)}}
+.v-card{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;pointer-events:auto;padding:30px 26px 16px;border-radius:4px;background:var(--card);border:1px solid var(--line);text-align:center;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 40px 80px -30px rgba(0,0,0,.45);transform:translateY(calc(100% + 40px));opacity:0;visibility:hidden;transition:transform .9s var(--ease),opacity .6s,visibility .9s}
+.v-card.show{transform:none;opacity:1;visibility:visible}
+.v-card h2{font-size:22px;line-height:1.5;margin:12px 0 0;word-break:keep-all}
+.rule{display:block;width:28px;height:1px;background:var(--line2);margin:18px auto}
+.c-msg{font-family:var(--serif);font-size:15px;line-height:1.8;color:var(--ink);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}
+.c-from{font-family:var(--serif);color:var(--muted);font-size:13px;margin:12px 0 24px}
+.c-actions{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}
+.c-actions.single{grid-template-columns:1fr}
+.v-card .c-foot{margin-top:16px;display:flex;gap:10px;justify-content:center;align-items:center;color:var(--faint);font-size:12px}
+.reopen{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(28px + env(safe-area-inset-bottom));pointer-events:auto;height:42px;padding:0 20px}
+@media (min-width:900px) and (min-aspect-ratio:5/4){
+  .v-card{left:auto;right:7vw;top:50%;bottom:auto;width:390px;transform:translate(40px,-50%)}
+  .v-card.show{transform:translate(0,-50%)}
+}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,16px);background:var(--btn);color:var(--btnInk);padding:12px 20px;border-radius:2px;font-size:13px;font-weight:500;letter-spacing:.03em;opacity:0;pointer-events:none;transition:all .35s var(--ease);z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.fatal{position:fixed;inset:0;display:flex;flex-direction:column;gap:20px;align-items:center;justify-content:center;text-align:center;padding:30px;background:var(--bg);z-index:100;color:var(--muted);line-height:1.75;white-space:pre-line}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" aria-label="스노우볼"></canvas>
+  <div class="stage-loading" id="loading"><span class="spinner"></span>Loading</div>
+  <div class="stage-tools">
+    <span class="chip label">미리보기<span class="wide-only"> · 드래그해서 흔들 수 있어요</span></span>
+    <button class="chip" id="previewShake" type="button">흔들어 보기</button>
+  </div>
+</div>
+
+<main id="create">
+  <header class="c-head">
+    <p class="wordmark">Wish Snowball</p>
+    <h1 class="serif">갖고 싶은 선물을<br>스노우볼에 담아 보내세요</h1>
+    <p class="lead">링크를 받은 사람이 스노우볼을 흔들면<br>눈보라 속에서 선물이 천천히 모습을 드러내요.</p>
+  </header>
+
+  <section class="step">
+    <div class="step-title"><span class="micro">01</span>선물 사진</div>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="drop-empty" id="dropEmpty">
+        <div class="drop-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></div>
+        <strong>사진 선택하기</strong>
+        <span>상품 사진처럼 배경이 단순할수록<br>선물만 깔끔하게 오려져요</span>
+      </div>
+      <div class="drop-filled" id="dropFilled" hidden>
+        <img id="thumb" alt="">
+        <div><strong>스노우볼에 담겼어요</strong><span>눌러서 다른 사진으로 바꾸기</span></div>
+      </div>
+    </label>
+    <div class="bg-controls" id="bgControls" hidden>
+      <label class="row"><span><strong>배경 지우기</strong><small>선물만 오려서 눈 위에 세워요</small></span><input type="checkbox" id="bgToggle" class="switch" checked></label>
+      <label class="row range-row" id="tolRow"><span>지우는 정도</span><input type="range" id="tol" min="5" max="95" value="42"></label>
+      <p class="note" id="bgNote"></p>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="step-title"><span class="micro">02</span>스노우볼 디자인</div>
+    <div class="themes" role="radiogroup" aria-label="스노우볼 디자인">
+      <button type="button" class="theme-opt" role="radio" aria-checked="true" data-key="midnight"><span class="mini" style="--w:#070708;--w2:#1b1b1d;--b:#d6d5d0;--g:rgba(255,255,255,.55)"></span><span class="t-en">Midnight</span><span class="t-ko">블랙 · 실버</span></button>
+      <button type="button" class="theme-opt" role="radio" aria-checked="false" data-key="olive"><span class="mini" style="--w:#26311a;--w2:#3a4a26;--b:#1d2512;--g:rgba(220,235,190,.5)"></span><span class="t-en">Olive</span><span class="t-ko">그린 · 매트</span></button>
+      <button type="button" class="theme-opt" role="radio" aria-checked="false" data-key="ivory"><span class="mini" style="--w:#e2dacd;--w2:#f2ede4;--b:#faf8f3;--g:rgba(120,108,92,.45)"></span><span class="t-en">Ivory</span><span class="t-ko">크림 · 화이트</span></button>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="step-title"><span class="micro">03</span>함께 보낼 메시지</div>
+    <div class="grid2">
+      <label class="field"><span>받는 사람</span><input id="fTo" maxlength="14" placeholder="자기, 산타님"></label>
+      <label class="field"><span>보내는 사람</span><input id="fFrom" maxlength="14" placeholder="민지"></label>
+    </div>
+    <label class="field"><span>한마디</span><textarea id="fMsg" maxlength="80" rows="2" placeholder="올해 정말 착하게 살았어요"></textarea><em class="count" id="msgCount">0/80</em></label>
+    <label class="field" style="margin-top:28px"><span>선물 구매 링크 (선택)</span><input id="fLink" inputmode="url" autocomplete="off" placeholder="https://"></label>
+  </section>
+
+  <button class="btn primary big" id="makeBtn" type="button" disabled>스노우볼 링크 만들기</button>
+  <p class="hint-under" id="makeHint">사진을 먼저 올려 주세요</p>
+
+  <section class="result" id="result" hidden>
+    <p class="result-title serif">스노우볼이 완성되었어요</p>
+    <div class="linkbox"><input id="linkOut" readonly aria-label="공유 링크"><button class="btn small" id="copyBtn" type="button">복사</button></div>
+    <div class="result-actions">
+      <button class="btn primary" id="shareBtn" type="button">공유하기</button>
+      <a class="btn ghost" id="openBtn" target="_blank" rel="noopener">받는 화면 보기</a>
+    </div>
+    <p class="note">사진은 서버에 올라가지 않고 링크 안에 담겨요.<br>링크를 가진 사람은 누구나 열어볼 수 있어요.</p>
+  </section>
+
+  <footer class="c-foot"><span class="wordmark" style="font-size:12px;color:var(--faint)">Merry Christmas</span></footer>
+</main>
+
+<div id="viewUI">
+  <div class="v-top"><p class="wordmark">Merry Christmas</p><p class="v-from" id="vFromTop"></p></div>
+  <div class="v-intro" id="vIntro">
+    <p class="micro">A snowball for you</p>
+    <h2 class="serif" id="vIntroTitle">스노우볼이 도착했어요</h2>
+    <p class="v-sub">눈 속에 무언가 묻혀 있어요.<br>스노우볼을 흔들어서 꺼내 보세요.</p>
+    <button class="btn primary big" id="vStart" type="button">스노우볼 들어 올리기</button>
+  </div>
+  <div class="v-hint" id="vHint" hidden>
+    <div class="v-hint-row"><span class="ico phone" id="hintIco"></span><span id="vHintText">폰을 흔들어 보세요</span></div>
+    <div class="v-bar"><i id="vBar"></i></div>
+    <button class="linkish" id="vShake" type="button">버튼으로 흔들기</button>
+  </div>
+  <div class="v-card" id="vCard" aria-live="polite">
+    <p class="micro" id="cTo">Merry Christmas</p>
+    <h2 class="serif">이번 크리스마스엔<br>이걸 받고 싶어요</h2>
+    <span class="rule"></span>
+    <p class="c-msg" id="cMsg"></p>
+    <p class="c-from" id="cFrom"></p>
+    <div class="c-actions" id="cActions">
+      <a class="btn primary" id="cLink" target="_blank" rel="noopener noreferrer">선물 보러 가기</a>
+      <button class="btn ghost" id="cAgain" type="button">다시 흔들기</button>
+    </div>
+    <div class="c-foot"><button class="linkish" id="cReset" type="button">눈 다시 덮기</button><span>·</span><a class="linkish" id="cMake" href="./">나도 스노우볼 만들기</a></div>
+  </div>
+  <button class="chip reopen" id="vReopen" type="button" hidden>메시지 다시 보기</button>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<div class="fatal" id="fatal" hidden></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
+
+
+/* =========================================================
+   utils
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+const easeOutBack = (t) => { const c1 = 1.2, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400); }
+function showFatal(msg) { const f = $('fatal'); f.hidden = false; f.textContent = msg; const a = document.createElement('a'); a.href = location.pathname; a.className = 'btn primary'; a.textContent = '스노우볼 만들러 가기'; f.appendChild(a); }
+
+/* ---------- link payload : #w1.<meta>.<jpeg> (base64url) ---------- */
+const enc = new TextEncoder(), dec = new TextDecoder();
+function bytesToB64u(bytes) { let s = ''; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64uToBytes(str) { str = str.replace(/-/g, '+').replace(/_/g, '/'); while (str.length % 4) str += '='; const bin = atob(str); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+function encodePayload(meta, jpeg) { return 'w1.' + bytesToB64u(enc.encode(JSON.stringify(meta))) + '.' + bytesToB64u(jpeg); }
+function decodePayload(hash) {
+  const parts = hash.replace(/^#/, '').split('.');
+  if (parts.length !== 3 || parts[0] !== 'w1') return null;
+  try { const meta = JSON.parse(dec.decode(b64uToBytes(parts[1]))); const img = b64uToBytes(parts[2]); if (img.length < 100) return null; return { meta: meta || {}, img }; }
+  catch (e) { return null; }
+}
+const cleanText = (v, n) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, (c) => (c === '\n' ? '\n' : '')).trim().slice(0, n);
+function safeUrl(v) {
+  if (typeof v !== 'string' || !v.trim()) return '';
+  let s = v.trim();
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = 'https://' + s;
+  try { const u = new URL(s); return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : ''; } catch (e) { return ''; }
+}
+
+/* =========================================================
+   snow-globe geometry (globe-local units, radius 1)
+   ========================================================= */
+const RIN = 0.982;            // inner radius (snow / water)
+const CY = 1.22;              // globe centre height
+const EDGE = -0.46;           // snow-bed level at the glass wall (relative to centre)
+const DP = 0.7;               // mound shape exponent
+const REDGE = Math.sqrt(RIN * RIN - EDGE * EDGE);
+const M_HID = 0.56;           // mound height when the gift is buried
+const M_SHOW = 0.10;          // mound height after reveal
+const GIFT_Z = -0.04;
+const snowH = (r, M) => { const s = Math.min(1, r / REDGE); return EDGE + M * Math.pow(Math.max(0, 1 - s * s), DP); };
+const GIFT_BASE = snowH(0, M_SHOW) - 0.035;
+
+/* =========================================================
+   themes: one studio set per reference mood
+   ========================================================= */
+const THEMES = {
+  midnight: {   // black seamless, satin-silver block, slate, falling snow
+    code: 'm', ui: '#0b0b0c',
+    bg: 0x050506, fog: [0x050506, 1.2, 5.5], exposure: 1.0, envI: 0.55,
+    env: { top: 0x020203, hor: 0x0e0f13, low: 0x202126, panels: [[5, 16, 0xffffff, 9, -17, 7, -3], [3.5, 15, 0xd2dcff, 4.5, 16, 5, -7], [16, 16, 0xffffff, 3.2, -9.5, 15.6, 5.4], [10, 10, 0xffffff, 0.8, 0, 22, 0]] },
+    hemi: [0x9aa3b8, 0x0a0a0c, 0.22], area: [0xffffff, 6], key: [0xf4f6ff, 10], spot: [0.42, 1], back: [0xc8d2f0, 0.6], fill: [0xffffff, 0.1], shadow: 0.95,
+    keyPos: [3.0, 6.2, -3.6], floorY: -0.42, floorZ: -1e3, wallZ: -30, base: 'block', floor: 'slate', plaque: 'engrave',
+    bd: { w: 48, h: 24, y: 4, z: -30, fogged: true },
+    glass: 4.5, glassB: 0.3,
+    rim: { tint: 0x0d1a2a, edge: [0.85, 0.9, 1.0], a1: 0.32, a2: 0.45, line: [0.8, 0.84, 0.92], lineA: 0.5 },
+    lens: { tint: [0.9, 0.95, 1.0], deep: 0x05080e, scatter: 0.0 },
+    snow: 0xf2f5fa, flake: [0.93, 0.955, 1.0], glit: [1.0, 0.96, 0.9],
+    tree: { cols: [0xdfe3e8, 0xcfd4db, 0xeef0f3], frost: 0.35 },
+    demo: { box: 0x141416, rib: 0xd5d7db, metal: 1, rough: 0.26 },
+    contact: 0.7, gshadow: 0.5, caustic: [0xe2ebff, 2.2], specks: 0.9, dust: 0.65, capGlow: 0x4a4d54, outer: true,
+    micro: [0.09, 3], post: { bloom: 0.6, thr: 1.1, vig: 0.38, grain: 0.034, lift: 0.012 },
+  },
+  olive: {      // olive wall, matte stepped base on a linen box
+    code: 'o', ui: '#1a2210',
+    bg: 0x26301a, fog: [0x26301a, 3, 12], exposure: 1.0, envI: 0.7,
+    env: { top: 0x1a2210, hor: 0x3b4924, low: 0x2a3318, panels: [[5, 16, 0xfff3df, 7, -17, 7, -3], [3.5, 15, 0xeef3dc, 3, 16, 5, -7], [16, 16, 0xfff8ec, 2.6, -9.5, 15.6, 5.4], [10, 10, 0xffffff, 0.8, 0, 22, 0]] },
+    hemi: [0xdfe6c8, 0x2a3318, 0.35], area: [0xfff3e2, 5], key: [0xfff1dc, 8], spot: [0.46, 1], back: [0xe8f0c8, 0.5], fill: [0xfff3e0, 0.12], shadow: 0.85,
+    keyPos: [4.2, 6.2, -1.2], floorY: -0.3, floorZ: -1.8, wallZ: -4.5, base: 'round', floor: 'box', plaque: 'foil',
+    bd: { w: 40, h: 20, y: 1.5, z: -4.5, c0: '#56663a', c1: '#222c14', cx: 0.5, cy: 0.5, r: 0.36 },
+    glass: 3.2, glassB: 0.3,
+    rim: { tint: 0x1d2612, edge: [0.9, 0.94, 0.82], a1: 0.26, a2: 0.42, line: [0.86, 0.9, 0.76], lineA: 0.42 },
+    lens: { tint: [0.95, 0.98, 0.9], deep: 0x141a0c, scatter: 0.0 },
+    snow: 0xf5f5ef, flake: [0.97, 0.97, 0.94], glit: [1.0, 0.94, 0.78],
+    tree: { cols: [0x2c4527, 0x37532f, 0x233a20], frost: 0.4 },
+    demo: { box: 0xe8e0cb, rib: 0x3a4722, metal: 0, rough: 0.5 },
+    contact: 0.6, gshadow: 0.45, caustic: [0xfff0c8, 1.7], specks: 0.75, dust: 0.45, capGlow: 0x3e4134, outer: false,
+    micro: [0.1, 4], post: { bloom: 0.45, thr: 1.1, vig: 0.32, grain: 0.03, lift: 0.014 },
+  },
+  ivory: {      // cream sweep, white ceramic cone base, printed wordmark
+    code: 'i', ui: '#f2ede4',
+    bg: 0xefe5d4, fog: [0xefe5d4, 2.4, 9], exposure: 1.0, envI: 0.75,
+    env: { top: 0xf3eee6, hor: 0xd8cfc0, low: 0xb6ab99, panels: [[5, 16, 0xffffff, 4, -17, 7, -3], [3.5, 15, 0xffffff, 2.2, 16, 5, -7], [16, 16, 0xffffff, 1.2, -9.5, 15.6, 5.4], [10, 10, 0xffffff, 0.7, 0, 22, 0]] },
+    hemi: [0xffffff, 0xd9cfbf, 0.75], area: [0xfffaf2, 4.5], key: [0xfff6ea, 6], spot: [0.6, 1], back: [0xffffff, 0.25], fill: [0xfff8f0, 0.15], shadow: 0.72,
+    keyPos: [3.0, 6.2, -3.6], floorY: -0.32, floorZ: -1e3, wallZ: -30, base: 'cone', floor: 'sweep', plaque: 'print',
+    bd: { w: 48, h: 24, y: 4, z: -30, fogged: true },
+    glass: 0.14, glassB: 0.08,
+    rim: { tint: 0x8a8174, edge: [1.0, 0.99, 0.97], a1: 0.3, a2: 0.35, line: [0.36, 0.33, 0.3], lineA: 0.42 },
+    lens: { tint: [0.99, 0.98, 0.96], deep: 0x8f877b, scatter: 0.025 },
+    snow: 0xfbf9f4, flake: [1.0, 0.995, 0.98], glit: [1.0, 0.95, 0.85],
+    tree: { cols: [0xf1e9dc, 0xe8dece, 0xf6f1e8], frost: 0.15 },
+    demo: { box: 0xcdb6a2, rib: 0xe3cf9f, metal: 0.9, rough: 0.3 },
+    contact: 0.55, gshadow: 0.4, caustic: [0xffd6ae, 1.3], specks: 0.7, dust: 0.4, capGlow: 0x6e6a62, outer: false,
+    micro: [0.1, 4], post: { bloom: 0.32, thr: 1.35, vig: 0.24, grain: 0.03, lift: 0.0 },
+  },
+};
+const THEME_BY_CODE = { m: 'midnight', o: 'olive', i: 'ivory' };
+
+/* ---------- tileable value noise ---------- */
+function hash2(ix, iy) { let h = Math.imul(ix | 0, 374761393) ^ Math.imul(iy | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+function tnoise(x, y, P, Q = P) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+  const mx = (i) => ((i % P) + P) % P, my = (i) => ((i % Q) + Q) % Q;
+  const a = hash2(mx(ix), my(iy)), b = hash2(mx(ix + 1), my(iy)), c = hash2(mx(ix), my(iy + 1)), d = hash2(mx(ix + 1), my(iy + 1));
+  return (a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy) * 2 - 1;
+}
+
+/* =========================================================
+   procedural textures
+   ========================================================= */
+function dataTex(arr, w, h, srgb, repeat) {
+  const t = new THREE.DataTexture(arr, w, h, THREE.RGBAFormat);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  return t;
+}
+
+function makeSnowTextures() {
+  const S = 512, H = new Float32Array(S * S), rnd = mulberry32(11);
+  for (let k = 0; k < 7500; k++) {
+    const cx = rnd() * S, cy = rnd() * S, r = 1.6 + Math.pow(rnd(), 2) * 5.5, hh = 0.5 + rnd() * 0.5, r2 = r * r;
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) {
+      const dy = y - cy, yy = ((y % S) + S) % S;
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+        const dx = x - cx, d2 = dx * dx + dy * dy; if (d2 >= r2) continue;
+        const v = hh * Math.sqrt(1 - d2 / r2), i = yy * S + (((x % S) + S) % S);
+        if (v > H[i]) H[i] = v;
+      }
+    }
+  }
+  const col = new Uint8Array(S * S * 4), nor = new Uint8Array(S * S * 4), gl = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, h = H[i];
+    const hl = H[y * S + (x - 1 + S) % S], hr = H[y * S + (x + 1) % S], hu = H[((y - 1 + S) % S) * S + x], hd = H[((y + 1) % S) * S + x];
+    let nx = (hl - hr) * 2.4, ny = (hu - hd) * 2.4, nz = 1; const L = Math.hypot(nx, ny, nz); nx /= L; ny /= L; nz /= L;
+    nor[i * 4] = (nx * 0.5 + 0.5) * 255; nor[i * 4 + 1] = (ny * 0.5 + 0.5) * 255; nor[i * 4 + 2] = (nz * 0.5 + 0.5) * 255; nor[i * 4 + 3] = 255;
+    const ao = 0.8 + 0.2 * h;
+    col[i * 4] = col[i * 4 + 1] = col[i * 4 + 2] = ao * 252; col[i * 4 + 3] = 255;
+    const g = (h > 0.8 && rnd() < 0.006) ? 255 : 0;
+    gl[i * 4] = gl[i * 4 + 1] = gl[i * 4 + 2] = g; gl[i * 4 + 3] = 255;
+  }
+  return { color: dataTex(col, S, S, true, true), normal: dataTex(nor, S, S, false, true), glint: dataTex(gl, S, S, true, true) };
+}
+
+function makeSlateTex() {   // layered dark stone, tileable
+  const S = 512, H = new Float32Array(S * S), V = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S;
+    let h = 0, a = 0.5;
+    for (let o = 0, P = 5; o < 5; o++, P *= 2, a *= 0.5) h += tnoise(u * P, v * P, P) * a;
+    h += tnoise(u * 3, v * 22, 3, 22) * 0.22;                        // cleavage streaks
+    H[y * S + x] = h; V[y * S + x] = tnoise(u * 8 + 3, v * 8 + 7, 8);
+  }
+  const col = new Uint8Array(S * S * 4), nor = new Uint8Array(S * S * 4), rou = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, h = H[i];
+    const hl = H[y * S + (x - 1 + S) % S], hr = H[y * S + (x + 1) % S], hu = H[((y - 1 + S) % S) * S + x], hd = H[((y + 1) % S) * S + x];
+    let nx = (hl - hr) * 7, ny = (hu - hd) * 7, nz = 1; const L = Math.hypot(nx, ny, nz);
+    nor[i * 4] = (nx / L * 0.5 + 0.5) * 255; nor[i * 4 + 1] = (ny / L * 0.5 + 0.5) * 255; nor[i * 4 + 2] = (nz / L * 0.5 + 0.5) * 255; nor[i * 4 + 3] = 255;
+    const g = 62 + h * 26 + V[i] * 10;
+    col[i * 4] = g; col[i * 4 + 1] = g + 1; col[i * 4 + 2] = g + 5; col[i * 4 + 3] = 255;
+    const r = clamp(0.62 + V[i] * 0.22 - h * 0.15, 0.3, 1) * 255;
+    rou[i * 4] = rou[i * 4 + 1] = rou[i * 4 + 2] = r; rou[i * 4 + 3] = 255;
+  }
+  return { color: dataTex(col, S, S, true, true), normal: dataTex(nor, S, S, false, true), rough: dataTex(rou, S, S, false, true) };
+}
+
+function makeLinenTex() {   // book-cloth weave, tileable
+  const S = 256, c = mkCanvas(S, S), g = c.getContext('2d'), rnd = mulberry32(17);
+  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 520; i++) {
+    const hor = i % 2, p = Math.floor(rnd() * S), light = rnd() < 0.5;
+    g.fillStyle = light ? `rgba(255,255,255,${0.02 + rnd() * 0.05})` : `rgba(0,0,0,${0.02 + rnd() * 0.05})`;
+    if (hor) g.fillRect(0, p, S, 1); else g.fillRect(p, 0, 1, S);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
+}
+
+function makeBackdropTex(B) {
+  const W = 1024, H = 512, c = mkCanvas(W, H), g = c.getContext('2d');
+  {
+    g.fillStyle = B.c1; g.fillRect(0, 0, W, H);
+    const rg = g.createRadialGradient(W * B.cx, H * B.cy, 0, W * B.cx, H * B.cy, W * B.r);
+    rg.addColorStop(0, B.c0); rg.addColorStop(1, B.c1);
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+  }
+  const img = g.getImageData(0, 0, W, H), d = img.data, rnd = mulberry32(3);   // dither: no banding
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 3.2; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+function makeContactTex(square) {   // soft ambient-occlusion pad under the base
+  const S = 128, c = mkCanvas(S, S), g = c.getContext('2d'), img = g.createImageData(S, S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = Math.abs(x / (S / 2 - 0.5) - 1), v = Math.abs(y / (S / 2 - 0.5) - 1);
+    const f = square ? (1 - smooth(clamp((u - 0.5) / 0.5, 0, 1))) * (1 - smooth(clamp((v - 0.5) / 0.5, 0, 1))) : 1 - smooth(clamp((Math.hypot(u, v) - 0.45) / 0.55, 0, 1));
+    const i = (y * S + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = 0; img.data[i + 3] = Math.pow(f, 1.6) * 255;
+  }
+  g.putImageData(img, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
+let _softTex = null;
+function softPanelTex() {
+  if (_softTex) return _softTex;
+  const c = mkCanvas(128, 128), g = c.getContext('2d'), img = g.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
+    const u = Math.abs(x / 63.5 - 1), v = Math.abs(y / 63.5 - 1);
+    const f = (1 - smooth(clamp((u - 0.35) / 0.65, 0, 1))) * (1 - smooth(clamp((v - 0.55) / 0.45, 0, 1)));
+    const i = (y * 128 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = f * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return (_softTex = new THREE.CanvasTexture(c));
+}
+
+function buildEnv(renderer, E) {   // studio: gradient room + soft boxes
+  const env = new THREE.Scene();
+  const geo = new THREE.SphereGeometry(30, 48, 24);
+  const pos = geo.attributes.position, cols = new Float32Array(pos.count * 3);
+  const top = new THREE.Color(E.top), hor = new THREE.Color(E.hor), low = new THREE.Color(E.low), c = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i) / 30;
+    if (y >= 0) c.copy(hor).lerp(top, Math.pow(y, 0.5)); else c.copy(hor).lerp(low, Math.pow(-y, 0.4));
+    cols[i * 3] = c.r; cols[i * 3 + 1] = c.g; cols[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  env.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  for (const [w, h, hex, k, x, y, z] of E.panels) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), map: softPanelTex(), side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    m.position.set(x, y, z); m.lookAt(0, 0, 0); env.add(m);
+  }
+  const pm = new THREE.PMREMGenerator(renderer);
+  const tex = pm.fromScene(env, 0, 0.1, 100).texture;
+  pm.dispose();
+  env.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  return tex;
+}
+
+/* ---------- engraved / printed wordmark on the base ---------- */
+const PLAQUE_FONT = (s) => `600 ${s}px "Cormorant Garamond", "Noto Serif KR", serif`;
+function drawPlaqueCanvas(c, text, style) {
+  const g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H);
+  const txt = Array.from(String(text || '').toUpperCase());
+  const track = (s) => s * 0.24;
+  const width = (s) => { g.font = PLAQUE_FONT(s); let w = 0; for (const ch of txt) w += g.measureText(ch).width + track(s); return w - track(s); };
+  let size = 68;
+  while (width(size) > W - 90 && size > 26) size -= 2;
+  const total = width(size);
+  g.font = PLAQUE_FONT(size); g.textBaseline = 'middle'; g.textAlign = 'left';
+  const draw = (dy, color) => { g.fillStyle = color; let x = (W - total) / 2; for (const ch of txt) { g.fillText(ch, x, H / 2 + dy); x += g.measureText(ch).width + track(size); } };
+  if (style === 'engrave') { draw(2, 'rgba(255,255,255,.95)'); draw(0, 'rgba(52,54,58,.9)'); draw(0.8, 'rgba(92,95,100,.55)'); }
+  else if (style === 'foil') { draw(1.2, 'rgba(0,0,0,.35)'); draw(0, '#d8c893'); }
+  else draw(0, '#47423c');
+}
+
+/* ---------- extra procedural textures (realism details) ---------- */
+function makeMicroTex() {   // fine orange-peel normal + blotchy roughness, tileable
+  const S = 256, H = new Float32Array(S * S), R = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, i = y * S + x;
+    H[i] = tnoise(u * 32, v * 32, 32) * 0.6 + tnoise(u * 64 + 7, v * 64 + 3, 64) * 0.4;
+    R[i] = tnoise(u * 4 + 1, v * 4 + 9, 4) * 0.6 + tnoise(u * 9, v * 9, 9) * 0.4;
+  }
+  const nor = new Uint8Array(S * S * 4), rou = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x;
+    const dx = H[y * S + (x + 1) % S] - H[y * S + (x - 1 + S) % S], dy = H[((y + 1) % S) * S + x] - H[((y - 1 + S) % S) * S + x];
+    let nx = -dx * 2.5, ny = -dy * 2.5; const L = Math.hypot(nx, ny, 1);
+    nor[i * 4] = (nx / L * 0.5 + 0.5) * 255; nor[i * 4 + 1] = (ny / L * 0.5 + 0.5) * 255; nor[i * 4 + 2] = (1 / L * 0.5 + 0.5) * 255; nor[i * 4 + 3] = 255;
+    rou[i * 4] = rou[i * 4 + 1] = rou[i * 4 + 2] = clamp(0.78 + R[i] * 0.3, 0.4, 1) * 255; rou[i * 4 + 3] = 255;
+  }
+  return { normal: dataTex(nor, S, S, false, true), rough: dataTex(rou, S, S, false, true) };
+}
+
+function makeDustTex() {    // R: specks & water spots, G: smudges (equirect for the sphere)
+  const W = 1024, H = 512, rnd = mulberry32(57);
+  const a = mkCanvas(W, H), ga = a.getContext('2d'), b = mkCanvas(W, H), gb = b.getContext('2d');
+  ga.fillStyle = '#000'; ga.fillRect(0, 0, W, H); gb.fillStyle = '#000'; gb.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1100; i++) {
+    const x = rnd() * W, y = H * (0.08 + rnd() * 0.84), r = 0.45 + Math.pow(rnd(), 3) * 1.4;
+    ga.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.65})`; ga.beginPath(); ga.arc(x, y, r, 0, Math.PI * 2); ga.fill();
+  }
+  ga.lineWidth = 0.8;
+  for (let i = 0; i < 24; i++) {
+    const x = rnd() * W, y = H * (0.15 + rnd() * 0.7), r = 1.5 + rnd() * 3.5;
+    ga.strokeStyle = `rgba(255,255,255,${0.08 + rnd() * 0.16})`; ga.beginPath(); ga.arc(x, y, r, 0, Math.PI * 2); ga.stroke();
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = rnd() * W, y = H * (0.2 + rnd() * 0.6), r = 30 + rnd() * 70;
+    const rg = gb.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, `rgba(255,255,255,${0.25 + rnd() * 0.25})`); rg.addColorStop(1, 'rgba(255,255,255,0)');
+    gb.fillStyle = rg; gb.save(); gb.translate(x, y); gb.scale(1, 0.45 + rnd() * 0.5); gb.translate(-x, -y); gb.beginPath(); gb.arc(x, y, r, 0, Math.PI * 2); gb.fill(); gb.restore();
+    gb.lineWidth = 1.1;                                                     // faint, broken fingerprint arcs
+    for (let k = 0; k < 7; k++) { gb.strokeStyle = `rgba(255,255,255,${0.03 + rnd() * 0.06})`; const a0 = rnd() * 6.3; gb.beginPath(); gb.arc(x + (rnd() - 0.5) * 6, y + (rnd() - 0.5) * 6, r * (0.2 + k * 0.09), a0, a0 + 0.6 + rnd() * 1.6); gb.stroke(); }
+  }
+  const A = ga.getImageData(0, 0, W, H).data, B = gb.getImageData(0, 0, W, H).data, out = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y * W + x) * 4, d = ((H - 1 - y) * W + x) * 4; out[d] = A[s]; out[d + 1] = B[s]; out[d + 3] = 255; }
+  return dataTex(out, W, H, false, true);
+}
+
+function makeSpecksTex() {  // loose snow scattered on the floor around the base
+  const S = 1024, c = mkCanvas(S, S), g = c.getContext('2d'), rnd = mulberry32(23);
+  for (let i = 0; i < 1300; i++) {
+    const ang = rnd() * Math.PI * 2, rr = S * (0.16 + Math.pow(rnd(), 2.6) * 0.3);
+    const x = S / 2 + Math.cos(ang) * rr, y = S / 2 + Math.sin(ang) * rr, s = 0.6 + Math.pow(rnd(), 3) * 2.6;
+    g.fillStyle = `rgba(255,255,255,${0.35 + rnd() * 0.6})`; g.beginPath(); g.arc(x, y, s, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+function makeCausticTex() { // light focused by the water ball: bright core, soft halo, faint ring
+  const S = 256, c = mkCanvas(S, S), g = c.getContext('2d');
+  const rg = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  [[0, 1], [0.1, 0.9], [0.22, 0.5], [0.4, 0.2], [0.47, 0.26], [0.55, 0.1], [0.8, 0.03], [1, 0]].forEach(([p, a]) => rg.addColorStop(p, `rgba(255,255,255,${a})`));
+  g.fillStyle = rg; g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(c); return t;
+}
+
+/* gift relief: rounded edges from the cut-out silhouette + a little emboss from the photo */
+function makeGiftNormals(rgba, w, h, kind) {
+  const N = w * h, d = new Float32Array(N), lum = new Float32Array(N);
+  for (let i = 0; i < N; i++) { d[i] = rgba[i * 4 + 3] > 127 ? 1e6 : 0; lum[i] = (rgba[i * 4] * 0.3 + rgba[i * 4 + 1] * 0.59 + rgba[i * 4 + 2] * 0.11) / 255; }
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? 0 : d[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {          // chamfer distance, forward
+    const i = y * w + x; if (!d[i]) continue;
+    d[i] = Math.min(d[i], at(x - 1, y) + 3, at(x, y - 1) + 3, at(x - 1, y - 1) + 4, at(x + 1, y - 1) + 4);
+  }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { // backward
+    const i = y * w + x; if (!d[i]) continue;
+    d[i] = Math.min(d[i], at(x + 1, y) + 3, at(x, y + 1) + 3, at(x + 1, y + 1) + 4, at(x - 1, y + 1) + 4);
+  }
+  const D = Math.max(3, Math.min(w, h) * (kind === 'card' ? 0.025 : 0.075)), emb = kind === 'card' ? 0.02 : 0.07;
+  const hg = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const t = Math.min(d[i] / 3 / D, 1); hg[i] = d[i] ? Math.sqrt(1 - (1 - t) * (1 - t)) + lum[i] * emb : 0; }
+  const hb = boxBlur(hg, w, h);
+  const out = new Uint8Array(N * 4), s = D * 0.9, H = (x, y) => hb[clamp(y, 0, h - 1) * w + clamp(x, 0, w - 1)];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, nx = -(H(x + 1, y) - H(x - 1, y)) * s, ny = -(H(x, y + 1) - H(x, y - 1)) * s, L = Math.hypot(nx, ny, 1);
+    out[i * 4] = (nx / L * 0.5 + 0.5) * 255; out[i * 4 + 1] = (ny / L * 0.5 + 0.5) * 255; out[i * 4 + 2] = (1 / L * 0.5 + 0.5) * 255; out[i * 4 + 3] = 255;
+  }
+  return dataTex(out, w, h, false, false);
+}
+
+/* =========================================================
+   shaders
+   ========================================================= */
+const FLAKE_FS = /* glsl */`
+uniform float uOpacity; uniform vec3 uFlake; uniform vec3 uGlit;
+varying float vAlpha; varying float vBlur; varying float vSeed; varying float vTw; varying float vKind; varying float vRest; varying float vLit; varying vec2 vDir; varying float vLen;
+void main(){
+  if (vAlpha < 0.002) discard;
+  vec2 p = gl_PointCoord - 0.5; p.y = -p.y;
+  float h = vLen * 0.5;
+  vec2 q = p - clamp(dot(p, vDir), -h, h) * vDir;          // distance to the motion-blur segment
+  q /= max(1.0 - vLen, 0.06);
+  float an = vSeed * 6.2831; float cs = cos(an), sn = sin(an);
+  q = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y);
+  float ang = atan(q.y, q.x); float r = length(q);
+  float e = 0.36 + (0.06 * sin(3.0 * ang + vSeed * 17.0) + 0.04 * sin(5.0 * ang + vSeed * 31.0) + 0.025 * sin(7.0 * ang + vSeed * 5.0)) * (1.0 - vLen);
+  e = mix(e, 0.45, vBlur);
+  float soft = mix(0.07, 0.34, max(vBlur, vLen));
+  float m = 1.0 - smoothstep(e - soft, e, r);
+  if (m < 0.01) discard;
+  float shade = 0.9 + p.y * 0.3;
+  vec3 col = uFlake * shade * vLit * mix(1.0, 0.8, vRest);
+  if (vKind > 0.5) col = mix(uFlake * 0.86 * vLit, uGlit * 3.2, vTw);
+  gl_FragColor = vec4(col, m * vAlpha * uOpacity);
+}`;
+
+const INNER_VS = /* glsl */`
+attribute float aSize; attribute float aSeed; attribute float aKind; attribute float aRest; attribute vec3 aVel;
+uniform float uScale; uniform float uFocus; uniform float uDof; uniform float uTime; uniform float uGlitter; uniform float uShutter; uniform vec2 uVp;
+uniform vec3 uKeyDir; uniform vec3 uFillDir;
+varying float vAlpha; varying float vBlur; varying float vSeed; varying float vTw; varying float vKind; varying float vRest; varying float vLit; varying vec2 vDir; varying float vLen;
+void main(){
+  vec4 mv = modelViewMatrix * vec4(position + aVel * (uShutter * 0.5), 1.0);
+  float dist = max(-mv.z, 0.1);
+  float px = aSize * mix(1.0, 0.75, aRest) * uScale / dist;
+  float coc = abs(dist - uFocus) / dist * uDof * uScale;
+  float sz = sqrt(px * px + coc * coc) + 0.75;
+  vec4 c0 = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 c1 = projectionMatrix * modelViewMatrix * vec4(position + aVel * uShutter, 1.0);
+  vec2 dpx = (c1.xy / c1.w - c0.xy / c0.w) * 0.5 * uVp;
+  float L = min(length(dpx), 28.0), tot = sz + L;
+  gl_PointSize = min(tot, 150.0);
+  vLen = L / tot; vDir = L > 0.01 ? dpx / L : vec2(1.0, 0.0);
+  vBlur = clamp(coc / sz, 0.0, 1.0);
+  vAlpha = clamp((px * px + 1.0) / (sz * sz + 1.0) * 1.35, 0.05, 1.0) * (1.0 - 0.75 * vLen);   // a fast flake leaves a fainter trail
+  // a tumbling flake: brightness follows how it faces the lights, with brief glints
+  float a1 = aSeed * 40.0 + uTime * (0.7 + aSeed * 1.6), a2 = aSeed * 77.0 + uTime * (0.5 + fract(aSeed * 7.3) * 1.4);
+  vec3 nrm = vec3(sin(a1) * cos(a2), sin(a2), cos(a1) * cos(a2));
+  vec3 V = normalize(-mv.xyz), Lk = normalize(mat3(viewMatrix) * uKeyDir), Lf = normalize(mat3(viewMatrix) * uFillDir);
+  float lit = 0.42 + 0.5 * abs(dot(nrm, Lf)) + 0.45 * abs(dot(nrm, Lk)) + 1.6 * pow(abs(dot(nrm, normalize(Lk + V))), 40.0);
+  vLit = lit * mix(1.0, 0.8, aRest);
+  vSeed = aSeed; vKind = aKind; vRest = aRest;
+  vTw = aKind > 0.5 ? pow(max(0.0, sin(uTime * (2.0 + aSeed * 6.0) + aSeed * 60.0)), 22.0) * uGlitter : 0.0;
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const OUTER_VS = /* glsl */`
+attribute float aSize; attribute float aSeed; attribute float aSpeed;
+uniform float uScale; uniform float uFocus; uniform float uDof; uniform float uTime; uniform vec3 uGlobe; uniform float uFloor; uniform float uShutter; uniform vec2 uVp;
+varying float vAlpha; varying float vBlur; varying float vSeed; varying float vTw; varying float vKind; varying float vRest; varying float vLit; varying vec2 vDir; varying float vLen;
+void main(){
+  vec3 p = position;
+  p.y = mod(p.y - uTime * aSpeed, 9.0) + uFloor;
+  p.x += sin(uTime * 0.33 + aSeed * 40.0) * 0.4;
+  p.z += cos(uTime * 0.27 + aSeed * 25.0) * 0.3;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  float dist = -mv.z;
+  float hide = (distance(p, uGlobe) < 1.07 || dist < 0.5) ? 0.0 : 1.0;
+  dist = max(dist, 0.5);
+  float px = aSize * uScale / dist;
+  float coc = abs(dist - uFocus) / dist * uDof * uScale;
+  float sz = sqrt(px * px + coc * coc) + 0.75;
+  float L = aSpeed * uShutter * uScale / dist, tot = sz + L;
+  gl_PointSize = min(tot, 110.0);
+  vLen = L / tot; vDir = vec2(0.0, 1.0);
+  vBlur = clamp(coc / sz, 0.0, 1.0);
+  vAlpha = clamp((px * px + 1.0) / (sz * sz + 1.0) * 1.2, 0.035, 1.0) * hide * 0.9 * smoothstep(0.0, 0.4, p.y - uFloor) * mix(1.0, 0.6, vLen);
+  vSeed = aSeed; vKind = 0.0; vRest = 0.0; vTw = 0.0; vLit = 0.85 + 0.3 * fract(aSeed * 13.7);
+  gl_Position = projectionMatrix * mv;
+}`;
+
+const SPHERE_VS = /* glsl */`varying vec3 vN; varying vec3 vV; varying vec3 vWp; varying vec2 vUv;
+  void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vWp = wp.xyz; vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vV = cameraPosition - wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }`;
+
+/* water ball refraction: the background plate seen through a sphere of water (n = 1.33) */
+const LENS_FS = /* glsl */`
+uniform sampler2D tBg; uniform mat4 uVP; uniform vec3 uC; uniform float uR; uniform float uFloorY; uniform float uFloorZ; uniform float uWallZ;
+uniform vec3 uTint; uniform vec3 uDeep; uniform float uScatter; uniform vec2 uTexel;
+varying vec3 vN; varying vec3 vV; varying vec3 vWp; varying vec2 vUv;
+vec3 plate(vec2 uv){ return texture2D(tBg, clamp(uv, uTexel, 1.0 - uTexel)).rgb; }
+void main(){
+  vec3 ro = cameraPosition, rd = normalize(vWp - ro);
+  vec3 oc = ro - uC; float b = dot(oc, rd), c = dot(oc, oc) - uR * uR, hh = b * b - c;
+  if (hh <= 0.0) discard;
+  vec3 p1 = ro + rd * (-b - sqrt(hh)), n1 = normalize(p1 - uC);
+  vec3 d2 = refract(rd, n1, 1.0 / 1.33);
+  vec3 p2 = p1 + d2 * (-2.0 * dot(p1 - uC, d2)), n2 = normalize(p2 - uC);
+  vec3 d3 = refract(d2, -n2, 1.33);
+  float tir = step(dot(d3, d3), 1e-5);
+  if (tir > 0.5) d3 = reflect(d2, -n2);
+  float tf = d3.y < -1e-3 ? (uFloorY - p2.y) / d3.y : 1e6;
+  if (tf < 1e5 && p2.z + d3.z * tf < uFloorZ) tf = 1e6;
+  float tw = d3.z < -1e-3 ? (uWallZ - p2.z) / d3.z : 1e6;
+  vec4 cl = uVP * vec4(p2 + d3 * min(min(tf, tw), 40.0), 1.0);
+  vec2 uv = cl.xy / cl.w * 0.5 + 0.5;
+  vec2 o = uTexel * 1.6;
+  vec3 col = (plate(uv) * 2.0 + plate(uv + o) + plate(uv - o) + plate(uv + vec2(o.x, -o.y)) + plate(uv + vec2(-o.x, o.y))) / 6.0;
+  float off = max(max(-uv.x, uv.x - 1.0), max(-uv.y, uv.y - 1.0));
+  col = mix(col, uDeep, clamp(off * 5.0, 0.0, 1.0));
+  if (cl.w < 0.0) col = uDeep;
+  float F = 0.03 + 0.97 * pow(1.0 - clamp(dot(-rd, n1), 0.0, 1.0), 5.0);
+  col = col * (1.0 - F) * uTint;
+  col = mix(col, uDeep, tir * 0.75) + uDeep * uScatter;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+/* glass edge: fresnel tint, wall thickness lines, dust and smudges catching the light */
+const RIM_FS = /* glsl */`
+uniform vec3 uTint; uniform vec3 uEdge; uniform vec2 uA; uniform vec3 uLine; uniform float uLineA;
+uniform sampler2D tDust; uniform float uDust; uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uLightCol;
+varying vec3 vN; varying vec3 vV; varying vec3 vWp; varying vec2 vUv;
+void main(){
+  vec3 N = normalize(vN), V = normalize(vV);
+  float f = 1.0 - clamp(dot(N, V), 0.0, 1.0);
+  float a = pow(f, 3.5) * uA.x + pow(f, 14.0) * uA.y;
+  vec3 col = mix(uTint, uEdge, smoothstep(0.3, 1.0, f * f));
+  float inner = smoothstep(0.8, 0.84, f) * (1.0 - smoothstep(0.85, 0.89, f));
+  float outer = smoothstep(0.955, 0.99, f);
+  col = mix(col, uEdge * 1.5, inner * 0.7); a = max(a, inner * 0.2);
+  col = mix(col, uLine, outer); a = mix(a, uLineA, outer);
+  vec4 d = texture2D(tDust, vUv);
+  float lit = 0.2 + max(dot(N, uKeyDir), 0.0) * 1.1 + max(dot(N, uFillDir), 0.0) * 0.7;
+  float dA = clamp((d.r * 0.9 + d.g * 0.22) * uDust * lit, 0.0, 1.0);
+  col = mix(col, uLightCol * (1.0 + d.r * 1.5), dA / max(a + dA, 1e-3));
+  a = 1.0 - (1.0 - a) * (1.0 - dA);
+  gl_FragColor = vec4(col, a);
+}`;
+
+const FS_VS = /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/* =========================================================
+   the 3D world
+   ========================================================= */
+const L_BG = 1, L_STAND = 2, L_GLOBE = 3, L_FX = 4;
+const onLayer = (o, L) => { o.traverse((c) => c.layers.set(L)); return o; };
+
+function createWorld(stage, canvas, mode, themeKey) {
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+  const lowEnd = isTouch && (navigator.hardwareConcurrency || 4) <= 4;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  let dpr = Math.min(window.devicePixelRatio || 1, lowEnd ? 1.5 : 2);
+  renderer.setPixelRatio(dpr);
+  renderer.toneMapping = THREE.NeutralToneMapping;       // applied once, in the final pass; keeps the gift photo's colours true
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;          // wide, soft penumbras
+  renderer.shadowMap.autoUpdate = false;
+  renderer.autoClear = false;
+  RectAreaLightUniformsLib.init();
+  const hdr = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
+  const rtType = hdr ? THREE.HalfFloatType : THREE.UnsignedByteType;
+
+  const scene = new THREE.Scene();
+  const bgColor = new THREE.Color(0x000000);
+  scene.fog = new THREE.Fog(0x000000, 12, 18);
+  const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 120);
+  const snowTex = makeSnowTextures(), microTex = makeMicroTex(), dustTex = makeDustTex(), specksTex = makeSpecksTex(), causticTex = makeCausticTex();
+
+  /* ----- lights: big soft box front-left, hard-ish key from behind-right (casts the shadow toward the viewer) ----- */
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0.5);
+  const area = new THREE.RectAreaLight(0xffffff, 6, 5, 5); area.position.set(-4.2, 7.6, 2.4); area.lookAt(0, 0.8, 0);
+  const spot = new THREE.SpotLight(0xffffff, 6, 0, 0.45, 1, 0);
+  spot.position.set(3.0, 6.2, -3.6); spot.target.position.set(0, 0.6, 0);
+  spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.radius = 9; spot.shadow.blurSamples = 16;
+  spot.shadow.bias = -0.0006; spot.shadow.camera.near = 3; spot.shadow.camera.far = 16; spot.shadow.camera.layers.enableAll();
+  const back = new THREE.DirectionalLight(0xffffff, 1); back.position.set(-4, 3, -5);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(2, 1.5, 7);
+  [hemi, area, spot, back, fill].forEach((l) => { l.layers.enableAll(); scene.add(l); });
+  scene.add(spot.target);
+  const keyDir = new THREE.Vector3(), fillDir = new THREE.Vector3();
+
+  /* ----- globe (stand + glass + interior) ----- */
+  const globe = new THREE.Group(); scene.add(globe);
+  const inner = new THREE.Group(); inner.position.y = CY; globe.add(inner);
+
+  /* interior snow: dome (height-field) + side cap */
+  const shadowU = { uShadow: { value: 0 }, uShadowSize: { value: new THREE.Vector3(0.3, 0.12, GIFT_Z) } };
+  const snowMat = new THREE.MeshStandardMaterial({ color: 0xf2f5fa, map: snowTex.color, normalMap: snowTex.normal, normalScale: new THREE.Vector2(1.2, 1.2), roughness: 0.82, emissive: 0xffffff, emissiveMap: snowTex.glint, emissiveIntensity: 0.9 });
+  snowMat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, shadowU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLp = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLp;\nuniform float uShadow;\nuniform vec3 uShadowSize;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        { vec2 q = (vLp.xz - vec2(0.0, uShadowSize.z)) / uShadowSize.xy; diffuseColor.rgb *= 1.0 - uShadow * exp(-dot(q, q) * 1.8) * step(${(EDGE - 0.05).toFixed(3)}, vLp.y); }`);
+  };
+  let capMat = null;
+  const NR = 34, NS = 96;
+  const domePos = new Float32Array((NR + 1) * (NS + 1) * 3), domeNor = new Float32Array(domePos.length), domeUv = new Float32Array((NR + 1) * (NS + 1) * 2), domeIdx = [];
+  for (let i = 0; i <= NR; i++) for (let j = 0; j <= NS; j++) {
+    const k = i * (NS + 1) + j, r = i / NR * REDGE, a = j / NS * Math.PI * 2;
+    domePos[k * 3] = r * Math.cos(a); domePos[k * 3 + 2] = r * Math.sin(a);
+    domeUv[k * 2] = domePos[k * 3] * 1.25 + 0.5; domeUv[k * 2 + 1] = domePos[k * 3 + 2] * 1.25 + 0.5;
+  }
+  for (let i = 0; i < NR; i++) for (let j = 0; j < NS; j++) { const a = i * (NS + 1) + j, b = a + NS + 1; domeIdx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const domeGeo = new THREE.BufferGeometry();
+  domeGeo.setAttribute('position', new THREE.BufferAttribute(domePos, 3));
+  domeGeo.setAttribute('normal', new THREE.BufferAttribute(domeNor, 3));
+  domeGeo.setAttribute('uv', new THREE.BufferAttribute(domeUv, 2));
+  domeGeo.setIndex(domeIdx);
+  const dome = new THREE.Mesh(domeGeo, snowMat); dome.frustumCulled = false; dome.castShadow = true; dome.receiveShadow = true; inner.add(dome);
+  function updateDome(M) {
+    for (let i = 0; i <= NR; i++) {
+      const s = i / NR, y = snowH(s * REDGE, M), sc = Math.min(s, 0.985);
+      const dh = M * DP * Math.pow(Math.max(1e-4, 1 - sc * sc), DP - 1) * (-2 * sc) / REDGE;
+      for (let j = 0; j <= NS; j++) {
+        const k = i * (NS + 1) + j, a = j / NS * Math.PI * 2;
+        domePos[k * 3 + 1] = y;
+        const nx = -dh * Math.cos(a), nz = -dh * Math.sin(a), L = Math.hypot(nx, 1, nz);
+        domeNor[k * 3] = nx / L; domeNor[k * 3 + 1] = 1 / L; domeNor[k * 3 + 2] = nz / L;
+      }
+    }
+    domeGeo.attributes.position.needsUpdate = true; domeGeo.attributes.normal.needsUpdate = true;
+  }
+  {
+    const thS = Math.acos(EDGE / RIN);
+    const capGeo = new THREE.SphereGeometry(RIN, 96, 12, 0, Math.PI * 2, thS, Math.PI - thS);
+    const uvA = capGeo.attributes.uv; for (let i = 0; i < uvA.count; i++) uvA.setXY(i, uvA.getX(i) * 7.6, uvA.getY(i) * 1.3);
+    capMat = new THREE.MeshStandardMaterial({ color: 0xf2f5fa, map: snowTex.color, normalMap: snowTex.normal, roughness: 0.85, emissive: 0x55585f });   // packed snow glows a little through the water
+    const cap = new THREE.Mesh(capGeo, capMat); cap.castShadow = true; cap.receiveShadow = true; inner.add(cap);
+  }
+
+  /* bottle-brush trees planted in the snow (buried by the mound, revealed with the gift) */
+  const strands = [];
+  {
+    const TREES = [[-0.52, -0.42, 0.58, 0.15], [0.5, -0.45, 0.62, 0.16], [-0.12, -0.66, 0.5, 0.13], [0.2, -0.68, 0.42, 0.11], [-0.72, -0.05, 0.4, 0.11], [0.72, -0.02, 0.36, 0.1], [-0.36, -0.64, 0.34, 0.09]];
+    const step = lowEnd ? 0.0075 : 0.0055, rnd = mulberry32(31);
+    for (const [tx, tz, H, R] of TREES) for (let y = 0.004; y < H; y += step) {
+      const rad = R * Math.pow(1 - y / H, 0.92) + 0.005, n = Math.max(3, Math.round(3 + 11 * rad / R));
+      for (let k = 0; k < n; k++) strands.push([tx, tz, y, rad, rnd(), rnd(), rnd(), rnd(), rnd(), rnd()]);
+    }
+  }
+  const treeGeo = new THREE.CylinderGeometry(0.0042, 0.0022, 1, 3, 1, true); treeGeo.translate(0, 0.5, 0);
+  {
+    const p = treeGeo.attributes.position, c = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = p.getY(i) > 0.5 ? 1 : 0.45;
+    treeGeo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  }
+  const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }), strands.length);
+  trees.castShadow = true; trees.receiveShadow = true;
+  {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    strands.forEach((s, i) => {
+      const [tx, tz, y, rad, rA, rB, rC] = s, a = rA * Math.PI * 2;
+      dir.set(Math.cos(a), 0.16 + rB * 0.34, Math.sin(a)).normalize(); q.setFromUnitVectors(up, dir);
+      const th = 0.75 + rC * 0.6; sc.set(th, rad * (0.7 + rB * 0.45), th); p.set(tx, EDGE - 0.012 + y, tz);
+      m4.compose(p, q, sc); trees.setMatrixAt(i, m4);
+    });
+  }
+  inner.add(trees);
+  function colorTrees(T) {
+    const cols = T.tree.cols.map((h) => new THREE.Color(h)), c = new THREE.Color(), w = new THREE.Color(0xffffff);
+    strands.forEach((s, i) => {
+      c.copy(cols[Math.floor(s[7] * cols.length)]).multiplyScalar(0.86 + s[8] * 0.28);
+      if (s[9] < T.tree.frost) c.lerp(w, 0.78);
+      trees.setColorAt(i, c);
+    });
+    trees.instanceColor.needsUpdate = true;
+  }
+
+  /* glass: refracting water ball + reflection shells + edge (thickness, dust) */
+  const glassGeo = new THREE.SphereGeometry(1, 128, 96);
+  const glassF = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.05, metalness: 0, envMapIntensity: 1.5, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const glassB = glassF.clone(); glassB.side = THREE.BackSide; glassB.envMapIntensity = 0.2; glassB.roughness = 0.38;
+  const lensMat = new THREE.ShaderMaterial({
+    uniforms: { tBg: { value: null }, uVP: { value: new THREE.Matrix4() }, uC: { value: new THREE.Vector3(0, CY, 0) }, uR: { value: 1 }, uFloorY: { value: 0 }, uFloorZ: { value: -1e3 }, uWallZ: { value: -30 },
+      uTint: { value: new THREE.Color(1, 1, 1) }, uDeep: { value: new THREE.Color() }, uScatter: { value: 0 }, uTexel: { value: new THREE.Vector2(0.001, 0.001) } },
+    vertexShader: SPHERE_VS, fragmentShader: LENS_FS, side: THREE.BackSide, transparent: true, depthWrite: false, toneMapped: false,
+  });
+  const gLens = new THREE.Mesh(glassGeo, lensMat); gLens.renderOrder = 0; inner.add(gLens);
+  const gBack = new THREE.Mesh(glassGeo, glassB); gBack.renderOrder = 1; inner.add(gBack);
+  const gFront = new THREE.Mesh(glassGeo, glassF); gFront.renderOrder = 10; inner.add(gFront);
+  const rimMat = new THREE.ShaderMaterial({
+    uniforms: { uTint: { value: new THREE.Color() }, uEdge: { value: new THREE.Color() }, uA: { value: new THREE.Vector2(0.4, 0.5) }, uLine: { value: new THREE.Color() }, uLineA: { value: 0.5 },
+      tDust: { value: dustTex }, uDust: { value: 0.5 }, uKeyDir: { value: keyDir }, uFillDir: { value: fillDir }, uLightCol: { value: new THREE.Color(1, 1, 1) } },
+    vertexShader: SPHERE_VS, fragmentShader: RIM_FS, transparent: true, depthWrite: false,
+  });
+  const gRim = new THREE.Mesh(glassGeo, rimMat); gRim.scale.setScalar(1.002); gRim.renderOrder = 11; inner.add(gRim);
+
+  /* gift: photo cut-out with relief normals, lit by the scene, casting a real shadow; clipped by the snow surface */
+  const giftU = {
+    map: { value: null }, nmap: { value: null }, uM: { value: M_SHOW }, uMat: { value: new THREE.Matrix4() }, uFlash: { value: 0 },
+    uKeyDir: { value: keyDir }, uFillDir: { value: fillDir }, uKeyCol: { value: new THREE.Color() }, uFillCol: { value: new THREE.Color() },
+    uSky: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uRelight: { value: 0.7 }, uGain: { value: 1 },
+  };
+  const giftMat = new THREE.ShaderMaterial({
+    uniforms: giftU,
+    vertexShader: `uniform mat4 uMat; varying vec2 vUv; varying vec3 vLp; varying vec3 vWp; varying vec3 vT; varying vec3 vB; varying vec3 vNn;
+      void main(){ vUv = uv; vLp = (uMat * vec4(position, 1.0)).xyz; vec4 wp = modelMatrix * vec4(position, 1.0); vWp = wp.xyz;
+        vT = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0)); vB = normalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0)); vNn = normalize(cross(vT, vB));
+        gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform sampler2D map; uniform sampler2D nmap; uniform float uM; uniform float uFlash;
+      uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uKeyCol; uniform vec3 uFillCol; uniform vec3 uSky; uniform vec3 uGround; uniform float uRelight; uniform float uGain;
+      varying vec2 vUv; varying vec3 vLp; varying vec3 vWp; varying vec3 vT; varying vec3 vB; varying vec3 vNn;
+      vec3 lightAt(vec3 n){ return mix(uGround, uSky, n.y * 0.5 + 0.5) + uFillCol * max(dot(n, uFillDir), 0.0) + uKeyCol * max(dot(n, uKeyDir), 0.0); }
+      void main(){
+        float s = min(length(vLp.xz) / ${REDGE.toFixed(4)}, 1.0);
+        float h = ${EDGE.toFixed(3)} + uM * pow(max(1.0 - s * s, 0.0), ${DP.toFixed(2)});
+        float above = vLp.y - h;
+        if (above < 0.0) discard;
+        vec4 c = texture2D(map, vUv);
+        if (c.a < 0.015) discard;
+        vec3 tn = texture2D(nmap, vUv).xyz * 2.0 - 1.0;
+        vec3 N0 = gl_FrontFacing ? vNn : -vNn;
+        vec3 n = normalize(vT * tn.x * (gl_FrontFacing ? 1.0 : -1.0) + vB * tn.y + N0 * tn.z);
+        vec3 V = normalize(cameraPosition - vWp);
+        vec3 ratio = lightAt(n) / max(lightAt(N0), vec3(1e-3));        // re-light the photo's own shading
+        vec3 col = c.rgb * mix(vec3(1.0), ratio, uRelight) * uGain;
+        float sk = pow(max(dot(n, normalize(uKeyDir + V)), 0.0), 50.0), sf = pow(max(dot(n, normalize(uFillDir + V)), 0.0), 50.0);
+        col += (uKeyCol * sk * 0.35 + uFillCol * sf * 0.25) * (1.0 - tn.z) * 3.0;  // glints along the rounded edges
+        col += uKeyCol * pow(1.0 - max(dot(n, V), 0.0), 3.0) * max(dot(n, uKeyDir) + 0.3, 0.0) * 0.5;   // back-light rim
+        col *= 0.82 + 0.18 * smoothstep(0.0, 0.1, above);                // contact occlusion in the snow
+        col += uSky * 0.05 * (1.0 - smoothstep(0.0, 0.06, above));       // snow bounce
+        col += uFlash * 0.16;
+        gl_FragColor = vec4(col, c.a);
+      }`,
+    transparent: true, depthWrite: true, side: THREE.DoubleSide,
+  });
+  const giftGeo = new THREE.PlaneGeometry(1, 1); giftGeo.translate(0, 0.5, 0);
+  const gift = new THREE.Mesh(giftGeo, giftMat); gift.renderOrder = 3; gift.visible = false; gift.position.set(0, GIFT_BASE, GIFT_Z); inner.add(gift);
+  const giftDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: 0.5, side: THREE.DoubleSide });
+  gift.customDepthMaterial = giftDepth; gift.castShadow = true;
+  let giftTex = null, giftNorm = null, giftH = 0.8;
+
+  /* demo gift box (create page, before a photo is chosen); colours follow the theme */
+  const demo = new THREE.Group();
+  const demoBox = new THREE.MeshPhysicalMaterial({ color: 0x141416, roughness: 0.5, sheen: 1, sheenColor: new THREE.Color(0x777777), sheenRoughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.4, normalMap: microTex.normal, normalScale: new THREE.Vector2(0.3, 0.3) });
+  const demoRib = new THREE.MeshPhysicalMaterial({ color: 0xd5d7db, metalness: 1, roughness: 0.26 });
+  {
+    const W = 0.5, H = 0.4, D = 0.44, LH = 0.09;
+    const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; demo.add(m); return m; };
+    add(new RoundedBoxGeometry(W, H, D, 2, 0.008), demoBox, 0, H / 2, 0);
+    add(new RoundedBoxGeometry(W * 1.06, LH, D * 1.06, 2, 0.008), demoBox, 0, H + LH / 2 - 0.01, 0);
+    add(new THREE.BoxGeometry(0.07, H + 0.004, D + 0.006), demoRib, 0, H / 2, 0);
+    add(new THREE.BoxGeometry(W + 0.006, H + 0.004, 0.07), demoRib, 0, H / 2, 0);
+    add(new THREE.BoxGeometry(0.072, LH + 0.006, D * 1.06 + 0.006), demoRib, 0, H + LH / 2 - 0.01, 0);
+    add(new THREE.BoxGeometry(W * 1.06 + 0.006, LH + 0.006, 0.072), demoRib, 0, H + LH / 2 - 0.01, 0);
+    const loop = new THREE.TorusGeometry(0.07, 0.016, 12, 32);
+    const l1 = add(loop, demoRib, -0.062, H + LH + 0.045, 0, 0, 0.3, 0.6); l1.scale.set(1, 0.7, 1);
+    const l2 = add(loop, demoRib, 0.062, H + LH + 0.045, 0, 0, -0.3, -0.6); l2.scale.set(1, 0.7, 1);
+    add(new THREE.SphereGeometry(0.03, 16, 12), demoRib, 0, H + LH + 0.012, 0);
+    demo.rotation.y = 0.55; demo.position.set(0, snowH(0, M_SHOW) - 0.02, GIFT_Z);
+  }
+  demo.visible = false; inner.add(demo);
+
+  /* ----- snow particles inside the globe ----- */
+  const NP = lowEnd ? 2200 : 3200;
+  const pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pRest = new Uint8Array(NP), pVt = new Float32Array(NP);
+  const aSize = new Float32Array(NP), aSeed = new Float32Array(NP), aKind = new Float32Array(NP), aRest = new Float32Array(NP);
+  {
+    const rnd = mulberry32(42);
+    for (let i = 0; i < NP; i++) {
+      const glitter = rnd() < 0.07;
+      aKind[i] = glitter ? 1 : 0;
+      aSize[i] = glitter ? 0.012 + rnd() * 0.01 : (rnd() < 0.08 ? 0.026 + rnd() * 0.016 : 0.009 + Math.pow(rnd(), 2.2) * 0.018);
+      aSeed[i] = rnd();
+      pVt[i] = glitter ? 0.36 + rnd() * 0.12 : 0.1 + aSize[i] * 7 + rnd() * 0.05;
+    }
+  }
+  const pGeo = new THREE.BufferGeometry();
+  const posAttr = new THREE.BufferAttribute(pPos, 3); posAttr.setUsage(THREE.DynamicDrawUsage);
+  const velAttr = new THREE.BufferAttribute(pVel, 3); velAttr.setUsage(THREE.DynamicDrawUsage);
+  const restAttr = new THREE.BufferAttribute(aRest, 1); restAttr.setUsage(THREE.DynamicDrawUsage);
+  pGeo.setAttribute('position', posAttr);
+  pGeo.setAttribute('aVel', velAttr);
+  pGeo.setAttribute('aSize', new THREE.BufferAttribute(aSize, 1));
+  pGeo.setAttribute('aSeed', new THREE.BufferAttribute(aSeed, 1));
+  pGeo.setAttribute('aKind', new THREE.BufferAttribute(aKind, 1));
+  pGeo.setAttribute('aRest', restAttr);
+  const flakeU = { uFlake: { value: new THREE.Vector3(0.93, 0.955, 1) }, uGlit: { value: new THREE.Vector3(1, 0.95, 0.85) } };
+  const camU = { uScale: { value: 1000 }, uFocus: { value: 10 }, uVp: { value: new THREE.Vector2(1, 1) }, uShutter: { value: 0.016 } };
+  const innerMat = new THREE.ShaderMaterial({
+    uniforms: { ...camU, uDof: { value: 0.018 }, uTime: { value: 0 }, uGlitter: { value: 0.7 }, uOpacity: { value: 1 }, uKeyDir: { value: keyDir }, uFillDir: { value: fillDir }, ...flakeU },
+    vertexShader: INNER_VS, fragmentShader: FLAKE_FS, transparent: true, depthWrite: false,
+  });
+  const innerPts = new THREE.Points(pGeo, innerMat); innerPts.frustumCulled = false; innerPts.renderOrder = 4; inner.add(innerPts);
+
+  /* ----- falling snow outside (midnight set) ----- */
+  const NO = lowEnd ? 160 : 260;
+  let outerMat, outerPts;
+  {
+    const rnd = mulberry32(77), pos = new Float32Array(NO * 3), sz = new Float32Array(NO), sd = new Float32Array(NO), sp = new Float32Array(NO);
+    for (let i = 0; i < NO; i++) { pos[i * 3] = (rnd() * 2 - 1) * 6.5; pos[i * 3 + 1] = rnd() * 9; pos[i * 3 + 2] = -10 + rnd() * 20; sz[i] = 0.025 + Math.pow(rnd(), 1.6) * 0.05; sd[i] = rnd(); sp[i] = 0.18 + rnd() * 0.3; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+    g.setAttribute('aSeed', new THREE.BufferAttribute(sd, 1));
+    g.setAttribute('aSpeed', new THREE.BufferAttribute(sp, 1));
+    outerMat = new THREE.ShaderMaterial({
+      uniforms: { ...camU, uDof: { value: 0.02 }, uTime: { value: 0 }, uGlobe: { value: new THREE.Vector3(0, CY, 0) }, uFloor: { value: 0 }, uOpacity: { value: 0.85 }, uFlake: { value: new THREE.Vector3(0.93, 0.955, 1) }, uGlit: flakeU.uGlit },
+      vertexShader: OUTER_VS, fragmentShader: FLAKE_FS, transparent: true, depthWrite: false,
+    });
+    outerPts = new THREE.Points(g, outerMat); outerPts.frustumCulled = false; outerPts.renderOrder = 12; scene.add(outerPts);
+  }
+  onLayer(inner, L_GLOBE); onLayer(outerPts, L_FX);
+
+  /* =========================================================
+     theme sets (built lazily, cached)
+     ========================================================= */
+  const sets = {};
+  let cur = null, curT = null, plaqueText = 'Merry Christmas', fontAsked = '';
+  const decalSpot = { shadow: null, caustic: null, base: new THREE.Vector3() };
+
+  function buildStand(T, plTex) {
+    const g = new THREE.Group();
+    const [ns, rep] = T.micro;
+    const ru = T.base === 'block' ? rep * 2 : rep * 8;   // lathe uv wraps the whole circumference
+    const micro = (o) => { const n = microTex.normal.clone(), r = microTex.rough.clone(); n.repeat.set(ru, rep); r.repeat.set(ru, rep); n.needsUpdate = r.needsUpdate = true; return Object.assign({ normalMap: n, normalScale: new THREE.Vector2(ns, ns), roughnessMap: r }, o); };
+    const add = (m) => { m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+    const decal = (geo, o) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(Object.assign({ map: plTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, o))); m.renderOrder = 2; m.receiveShadow = true; g.add(m); return m; };
+    const lathe = (prof, mat) => add(new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 128), mat));
+    if (T.base === 'block') {          // satin-silver block with a polished collar
+      const H = 0.5 - T.floorY;
+      const box = add(new THREE.Mesh(new RoundedBoxGeometry(1.86, H, 1.86, 5, 0.03), new THREE.MeshPhysicalMaterial(micro({ color: 0xd9d9d6, metalness: 0.3, roughness: 0.46 }))));
+      box.position.y = T.floorY + H / 2;
+      const collar = add(new THREE.Mesh(new THREE.TorusGeometry(0.706, 0.022, 16, 128), new THREE.MeshPhysicalMaterial({ color: 0xebebe9, metalness: 1, roughness: 0.2 })));
+      collar.rotation.x = Math.PI / 2; collar.position.y = 0.502;
+      decal(new THREE.PlaneGeometry(1.6, 0.25), { color: 0xffffff, metalness: 0.3, roughness: 0.45 }).position.set(0, T.floorY + H * 0.48, 0.932);
+    } else if (T.base === 'round') {   // matte stepped drum
+      lathe([[0.001, -0.3], [1.06, -0.3], [1.075, -0.292], [1.08, -0.28], [1.08, -0.2], [1.075, -0.188], [1.06, -0.18], [0.99, -0.18], [0.985, -0.172], [0.98, -0.16], [0.98, 0.4], [0.975, 0.415], [0.96, 0.425], [0.8, 0.47], [0.76, 0.49], [0.74, 0.5], [0.001, 0.5]],
+        new THREE.MeshPhysicalMaterial(micro({ color: 0x2e3a1b, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4 })));
+      decal(new THREE.CylinderGeometry(0.984, 0.984, 0.25, 64, 1, true, -0.78, 1.56), { color: 0xffffff, metalness: 0.45, roughness: 0.4 }).position.y = 0.12;
+    } else {                           // white ceramic cone
+      lathe([[0.001, -0.32], [0.99, -0.32], [1.002, -0.314], [1.006, -0.302], [1.004, -0.29], [0.812, 0.452], [0.808, 0.464], [0.798, 0.474], [0.78, 0.482], [0.745, 0.49], [0.001, 0.49]],
+        new THREE.MeshStandardMaterial(micro({ color: 0xf4f1ea, roughness: 0.7 })));
+      const rAt = (y) => 1.004 - 0.2588 * (y + 0.29) + 0.003, yc = 0.05, h = 0.22, L = 1.4 / rAt(yc);
+      decal(new THREE.CylinderGeometry(rAt(yc + h / 2), rAt(yc - h / 2), h, 64, 1, true, -L / 2, L), { color: 0xffffff, roughness: 0.7 }).position.y = yc;
+    }
+    return onLayer(g, L_STAND);
+  }
+
+  function buildSet(T) {
+    const g = new THREE.Group();
+    const bd = new THREE.Mesh(new THREE.PlaneGeometry(T.bd.w, T.bd.h), T.bd.fogged
+      ? new THREE.MeshBasicMaterial({ color: T.fog[0], fog: true, depthWrite: false })
+      : new THREE.MeshBasicMaterial({ map: makeBackdropTex(T.bd), fog: false, depthWrite: false }));
+    bd.position.set(0, T.bd.y, T.bd.z); bd.renderOrder = -10; g.add(bd);
+    let floor;
+    if (T.floor === 'slate') {
+      const tx = makeSlateTex(); [tx.color, tx.normal, tx.rough].forEach((t) => t.repeat.set(5, 5));
+      floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x8c8c8c, map: tx.color, normalMap: tx.normal, normalScale: new THREE.Vector2(0.9, 0.9), roughnessMap: tx.rough, roughness: 1, envMapIntensity: 0.4 }));
+      floor.rotation.x = -Math.PI / 2; floor.position.y = T.floorY;
+      const ball = (r, mat, x, z) => { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 64, 48), mat); b.position.set(x, T.floorY + r, z); b.castShadow = true; b.receiveShadow = true; b.userData.stand = true; g.add(b); };
+      ball(0.26, new THREE.MeshPhysicalMaterial({ color: 0x060607, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }), -1.5, 1.0);
+      ball(0.2, new THREE.MeshPhysicalMaterial({ color: 0x46474b, metalness: 0.9, roughness: 0.34, normalMap: snowTex.normal, normalScale: new THREE.Vector2(2.2, 2.2) }), 1.4, 1.15);
+    } else if (T.floor === 'box') {
+      const tx = makeLinenTex(); tx.repeat.set(30, 4);
+      floor = new THREE.Mesh(new THREE.BoxGeometry(12, 1.6, 3.0), new THREE.MeshStandardMaterial({ color: 0x6b7149, map: tx, roughness: 0.95 }));
+      floor.position.set(0, T.floorY - 0.8, -0.3);
+    } else {
+      floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: 0xe4dccf, roughness: 1, normalMap: microTex.normal, normalScale: new THREE.Vector2(0.08, 0.08) }));
+      floor.rotation.x = -Math.PI / 2; floor.position.y = T.floorY;
+    }
+    floor.receiveShadow = true; g.add(floor);
+    const flat = (mesh, y) => { mesh.rotation.x = -Math.PI / 2; mesh.position.y = T.floorY + y; g.add(mesh); return mesh; };
+    const sq = T.base === 'block', s = sq ? 2.45 : 2.85;
+    flat(new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ color: 0x000000, map: makeContactTex(sq), transparent: true, depthWrite: false, opacity: T.contact })), 0.003).renderOrder = 1;
+    // loose snow on the floor
+    const sp = flat(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshStandardMaterial({ map: specksTex, transparent: true, depthWrite: false, opacity: T.specks, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.12, emissiveMap: specksTex })), 0.004);
+    sp.receiveShadow = true; sp.renderOrder = 2;
+    if (T.floor === 'box') sp.scale.set(1, 0.42, 1);   // stay on the table top (front edge at z 1.2)
+    // the water ball's own soft shadow, with the light it focuses (caustic) inside it
+    const sh = flat(new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.2), new THREE.MeshBasicMaterial({ color: 0x000000, map: makeContactTex(false), transparent: true, depthWrite: false, opacity: T.gshadow })), 0.005);
+    sh.renderOrder = 3;
+    const ca = flat(new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.85), new THREE.MeshBasicMaterial({ color: new THREE.Color(T.caustic[0]).multiplyScalar(T.caustic[1]), map: causticTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 0.006);
+    ca.renderOrder = 4;
+    g.userData = { shadow: sh, caustic: ca };
+    onLayer(g, L_BG);
+    g.traverse((o) => { if (o.userData.stand) o.layers.set(L_STAND); });   // casts a shadow, so it renders with the main pass
+    return g;
+  }
+
+  function placeDecals() {    // where the key light, through the globe centre, meets the floor
+    if (!cur) return;
+    const P = spot.position, C = new THREE.Vector3(globe.position.x, CY + globe.position.y, 0);
+    const t = (curT.floorY - P.y) / (C.y - P.y), hit = P.clone().lerp(C, t);
+    const dx = C.x - P.x, dz = C.z - P.z, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, phi = Math.atan2(-ux, -uz);
+    const { shadow, caustic } = cur.set.userData;
+    shadow.position.set(hit.x, shadow.position.y, hit.z); shadow.rotation.set(-Math.PI / 2, 0, phi);
+    caustic.position.set(hit.x + ux * 0.28, caustic.position.y, hit.z + uz * 0.28); caustic.rotation.set(-Math.PI / 2, 0, phi);
+  }
+
+  function drawPlaque() {
+    if (!cur) return;
+    drawPlaqueCanvas(cur.pl.c, plaqueText, curT.plaque); cur.pl.t.needsUpdate = true;
+    if (document.fonts && fontAsked !== plaqueText) {   // web fonts (incl. Hangul subsets) may arrive later
+      fontAsked = plaqueText;
+      document.fonts.load(PLAQUE_FONT(68), plaqueText.toUpperCase()).then(() => { if (cur) { drawPlaqueCanvas(cur.pl.c, plaqueText, curT.plaque); cur.pl.t.needsUpdate = true; } }).catch(() => {});
+    }
+  }
+
+  const srgb = (c, a) => c.setRGB(a[0], a[1], a[2], THREE.SRGBColorSpace);
+  function setTheme(key) {
+    const T = THEMES[key] || THEMES.midnight; key = THEMES[key] ? key : 'midnight';
+    if (cur) { cur.set.visible = false; cur.stand.visible = false; }
+    let c = sets[key];
+    if (!c) {
+      const c2 = mkCanvas(1024, 160), t2 = new THREE.CanvasTexture(c2); t2.colorSpace = THREE.SRGBColorSpace; t2.anisotropy = 8;
+      c = sets[key] = { env: buildEnv(renderer, T.env), set: buildSet(T), stand: buildStand(T, t2), pl: { c: c2, t: t2 } };
+      scene.add(c.set); globe.add(c.stand);
+    }
+    c.set.visible = true; c.stand.visible = true; cur = c; curT = T;
+    bgColor.setHex(T.bg); scene.fog.color.setHex(T.fog[0]);
+    renderer.toneMappingExposure = T.exposure;
+    scene.environment = c.env; scene.environmentIntensity = T.envI;
+    glassF.envMap = c.env; glassB.envMap = c.env; glassF.envMapIntensity = T.glass; glassB.envMapIntensity = T.glassB; glassF.needsUpdate = glassB.needsUpdate = true;
+    hemi.color.setHex(T.hemi[0]); hemi.groundColor.setHex(T.hemi[1]); hemi.intensity = T.hemi[2];
+    area.color.setHex(T.area[0]); area.intensity = T.area[1];
+    spot.position.set(T.keyPos[0], T.keyPos[1], T.keyPos[2]);
+    spot.color.setHex(T.key[0]); spot.intensity = T.key[1]; spot.angle = T.spot[0]; spot.penumbra = T.spot[1];
+    if ('intensity' in spot.shadow) spot.shadow.intensity = T.shadow;
+    back.color.setHex(T.back[0]); back.intensity = T.back[1];
+    fill.color.setHex(T.fill[0]); fill.intensity = T.fill[1];
+    const R = rimMat.uniforms;
+    R.uTint.value.setHex(T.rim.tint); srgb(R.uEdge.value, T.rim.edge); R.uA.value.set(T.rim.a1, T.rim.a2);
+    srgb(R.uLine.value, T.rim.line); R.uLineA.value = T.rim.lineA; R.uDust.value = T.dust; R.uLightCol.value.setHex(T.key[0]);
+    const Ln = lensMat.uniforms;
+    srgb(Ln.uTint.value, T.lens.tint); Ln.uDeep.value.setHex(T.lens.deep); Ln.uScatter.value = T.lens.scatter;
+    Ln.uFloorY.value = T.floorY; Ln.uFloorZ.value = T.floorZ; Ln.uWallZ.value = T.wallZ;
+    giftU.uKeyCol.value.setHex(T.key[0]).multiplyScalar(T.key[1] * 0.1);
+    giftU.uFillCol.value.setHex(T.area[0]).multiplyScalar(T.area[1] * 0.12);
+    giftU.uSky.value.setHex(T.hemi[0]).multiplyScalar(T.hemi[2] + 0.35); giftU.uGround.value.copy(giftU.uSky.value).multiplyScalar(0.55);   // light bouncing off the snow
+    snowMat.color.setHex(T.snow); capMat.color.setHex(T.snow); capMat.emissive.setHex(T.capGlow);
+    flakeU.uFlake.value.set(T.flake[0], T.flake[1], T.flake[2]); flakeU.uGlit.value.set(T.glit[0], T.glit[1], T.glit[2]);
+    outerPts.visible = T.outer; outerMat.uniforms.uFloor.value = T.floorY;
+    colorTrees(T);
+    demoBox.color.setHex(T.demo.box); demoRib.color.setHex(T.demo.rib); demoRib.metalness = T.demo.metal; demoRib.roughness = T.demo.rough;
+    const P = post.final.uniforms;
+    P.uBloom.value = T.post.bloom; P.uVig.value = T.post.vig; P.uGrain.value = T.post.grain; P.uLift.value = T.post.lift;
+    post.pre.uniforms.uThr.value = T.post.thr;
+    drawPlaque(); placeDecals();
+    layout();
+  }
+
+  /* =========================================================
+     render pipeline: background plate -> depth of field -> main (refraction) -> bloom -> tone map, grain
+     ========================================================= */
+  const fsScene = new THREE.Scene(), fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const fsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsMesh.frustumCulled = false; fsScene.add(fsMesh);
+  const mkRT = (o = {}) => new THREE.WebGLRenderTarget(4, 4, Object.assign({ type: rtType, depthBuffer: false }, o));
+  const rt = {
+    plate: mkRT({ depthBuffer: true, depthTexture: new THREE.DepthTexture(4, 4) }),
+    plateBlur: mkRT(),
+    main: mkRT({ depthBuffer: true, samples: lowEnd ? 0 : (isTouch ? 2 : 4) }),
+    bA: mkRT(), bB: mkRT(), bC: mkRT(), bD: mkRT(),
+  };
+  const fsMat = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial(Object.assign({ uniforms, vertexShader: FS_VS, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false }, extra));
+  const post = {
+    dof: fsMat(`uniform sampler2D tColor; uniform sampler2D tDepth; uniform vec2 uTexel; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uRange; uniform float uFall; uniform float uMaxR;
+      varying vec2 vUv;
+      float lin(float d){ float z = d * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear)); }
+      float coc(vec2 uv){ float z = lin(texture2D(tDepth, uv).x); float dz = z - uFocus; return clamp((abs(dz) - uRange) / (dz > 0.0 ? uFall : uFall * 0.35), 0.0, 1.0) * uMaxR; }
+      void main(){
+        float c0 = coc(vUv); vec3 acc = texture2D(tColor, vUv).rgb; float wsum = 1.0;
+        if (c0 > 0.5) {
+          for (int i = 0; i < 20; i++) {
+            float fi = float(i) + 0.5, r = sqrt(fi / 20.0) * c0, a = fi * 2.39996;
+            vec2 uv = vUv + vec2(cos(a), sin(a)) * r * uTexel;
+            float w = clamp(coc(uv) - r + 1.0, 0.0, 1.0);
+            acc += texture2D(tColor, uv).rgb * w; wsum += w;
+          }
+        }
+        gl_FragColor = vec4(acc / wsum, 1.0);
+      }`, { tColor: { value: rt.plate.texture }, tDepth: { value: rt.plate.depthTexture }, uTexel: { value: new THREE.Vector2() }, uNear: { value: camera.near }, uFar: { value: camera.far }, uFocus: { value: 10 }, uRange: { value: 1.4 }, uFall: { value: 7 }, uMaxR: { value: 8 } }),
+    plate: fsMat(`uniform sampler2D tBg; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(tBg, vUv).rgb, 1.0); }`, { tBg: { value: rt.plateBlur.texture } }),
+    pre: fsMat(`uniform sampler2D tIn; uniform vec2 uTexel; uniform float uThr; varying vec2 vUv;
+      void main(){
+        vec3 c = (texture2D(tIn, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture2D(tIn, vUv + uTexel * vec2(1.0, -1.0)).rgb + texture2D(tIn, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture2D(tIn, vUv + uTexel).rgb) * 0.25;
+        float br = max(c.r, max(c.g, c.b)), knee = uThr * 0.5;
+        float soft = clamp(br - uThr + knee, 0.0, 2.0 * knee); soft = soft * soft / (4.0 * knee + 1e-4);
+        gl_FragColor = vec4(min(c * max(soft, br - uThr) / max(br, 1e-4), vec3(20.0)), 1.0);
+      }`, { tIn: { value: rt.main.texture }, uTexel: { value: new THREE.Vector2() }, uThr: { value: 1 } }),
+    down: fsMat(`uniform sampler2D tIn; uniform vec2 uTexel; varying vec2 vUv;
+      void main(){ gl_FragColor = vec4((texture2D(tIn, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture2D(tIn, vUv + uTexel * vec2(1.0, -1.0)).rgb + texture2D(tIn, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture2D(tIn, vUv + uTexel).rgb) * 0.25, 1.0); }`,
+      { tIn: { value: rt.bA.texture }, uTexel: { value: new THREE.Vector2() } }),
+    blur: fsMat(`uniform sampler2D tIn; uniform vec2 uDir; varying vec2 vUv;
+      void main(){ vec3 c = texture2D(tIn, vUv).rgb * 0.227027;
+        c += (texture2D(tIn, vUv + uDir * 1.384615).rgb + texture2D(tIn, vUv - uDir * 1.384615).rgb) * 0.316216;
+        c += (texture2D(tIn, vUv + uDir * 3.230769).rgb + texture2D(tIn, vUv - uDir * 3.230769).rgb) * 0.070270;
+        gl_FragColor = vec4(c, 1.0); }`, { tIn: { value: null }, uDir: { value: new THREE.Vector2() } }),
+    final: fsMat(`uniform sampler2D tMain; uniform sampler2D tB1; uniform sampler2D tB2; uniform float uBloom; uniform float uVig; uniform float uGrain; uniform float uLift; uniform float uTime; uniform float uAspect;
+      varying vec2 vUv;
+      void main(){
+        vec2 d = vUv - 0.5;
+        vec3 col = texture2D(tMain, vUv).rgb;
+        col += (texture2D(tB1, vUv).rgb * 0.6 + texture2D(tB2, vUv).rgb * 0.4) * uBloom;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        vec3 c = gl_FragColor.rgb;
+        c *= 1.0 - uVig * smoothstep(0.25, 0.95, length(d * vec2(uAspect, 1.0)) / max(uAspect, 1.0) * 1.35);
+        c = c * (1.0 - uLift) + uLift;
+        float n = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 71.0, vec2(12.9898, 78.233))) * 43758.5453);
+        c += (n - 0.5) * uGrain;
+        gl_FragColor = vec4(c, 1.0);
+      }`, { tMain: { value: rt.main.texture }, tB1: { value: rt.bA.texture }, tB2: { value: rt.bC.texture }, uBloom: { value: 0.5 }, uVig: { value: 0.3 }, uGrain: { value: 0.03 }, uLift: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 } }, { toneMapped: true }),
+  };
+  lensMat.uniforms.tBg.value = rt.plateBlur.texture;
+  const plateScene = new THREE.Scene(); { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post.plate); m.frustumCulled = false; plateScene.add(m); }
+  function pass(mat, target) { fsMesh.material = mat; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); }
+  const M_PLATE = (1 << L_BG), M_MAIN = (1 << L_STAND) | (1 << L_GLOBE) | (1 << L_FX);
+  const vpM = new THREE.Matrix4(), gWorld = new THREE.Vector3();
+
+  function renderFrame() {
+    camera.updateMatrixWorld();
+    vpM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    lensMat.uniforms.uVP.value.copy(vpM);
+    inner.getWorldPosition(gWorld); lensMat.uniforms.uC.value.copy(gWorld);
+    keyDir.copy(spot.position).sub(gWorld).normalize(); fillDir.copy(area.position).sub(gWorld).normalize();
+    // 1. background plate: the room behind and around the globe (not the stand: the lens must not see it), with depth
+    camera.layers.mask = M_PLATE; scene.background = bgColor;
+    renderer.setRenderTarget(rt.plate); renderer.render(scene, camera);
+    // 2. depth of field on the plate
+    pass(post.dof, rt.plateBlur);
+    // 3. main: plate, then the stand, the globe (refracting the plate) and the snow
+    camera.layers.mask = M_MAIN; scene.background = null;
+    renderer.shadowMap.needsUpdate = true;     // shadow casters live on the main-pass layers
+    renderer.setRenderTarget(rt.main); renderer.clear(); renderer.render(plateScene, fsCam); renderer.render(scene, camera);
+    // 4. bloom
+    pass(post.pre, rt.bA);
+    post.blur.uniforms.tIn.value = rt.bA.texture; post.blur.uniforms.uDir.value.set(1 / rt.bA.width, 0); pass(post.blur, rt.bB);
+    post.blur.uniforms.tIn.value = rt.bB.texture; post.blur.uniforms.uDir.value.set(0, 1 / rt.bA.height); pass(post.blur, rt.bA);
+    pass(post.down, rt.bC);
+    post.blur.uniforms.tIn.value = rt.bC.texture; post.blur.uniforms.uDir.value.set(1 / rt.bC.width, 0); pass(post.blur, rt.bD);
+    post.blur.uniforms.tIn.value = rt.bD.texture; post.blur.uniforms.uDir.value.set(0, 1 / rt.bC.height); pass(post.blur, rt.bC);
+    // 5. tone map + grain to the screen
+    pass(post.final, null);
+  }
+
+  /* =========================================================
+     state + physics
+     ========================================================= */
+  const st = { E: 0, P: 1, G: 1, M: M_SHOW, time: 0, revealed: true, armed: false, autoG: null, flash: 0 };
+  const slosh = new THREE.Vector3();
+  const cb = {};
+
+  function placeRest(i) { const r = REDGE * 0.965 * Math.sqrt(Math.random()), a = Math.random() * Math.PI * 2; pPos[i * 3] = r * Math.cos(a); pPos[i * 3 + 2] = r * Math.sin(a); pPos[i * 3 + 1] = snowH(r, st.M) + 0.008; pVel[i * 3] = pVel[i * 3 + 1] = pVel[i * 3 + 2] = 0; pRest[i] = 1; aRest[i] = 1; }
+  function placeWater(i) {
+    for (let n = 0; n < 40; n++) {
+      const x = (Math.random() * 2 - 1) * 0.85, y = Math.random() * 0.95 - 0.1, z = (Math.random() * 2 - 1) * 0.85;
+      if (x * x + y * y + z * z < 0.82 && y > snowH(Math.hypot(x, z), st.M) + 0.05) { pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z; break; }
+    }
+    pVel[i * 3] = (Math.random() - 0.5) * 0.05; pVel[i * 3 + 1] = -0.05; pVel[i * 3 + 2] = (Math.random() - 0.5) * 0.05; pRest[i] = 0; aRest[i] = 0;
+  }
+  function scatter(frac) { for (let i = 0; i < NP; i++) { placeRest(i); if (Math.random() < frac) placeWater(i); } posAttr.needsUpdate = true; restAttr.needsUpdate = true; velAttr.needsUpdate = true; }
+
+  function fluidAccel(ax, ay, az, dt) {   // container acceleration, ~m/s² scale
+    slosh.x -= ax * dt * 1.3; slosh.y -= ay * dt * 1.1; slosh.z -= az * dt * 1.3;
+    const sm = slosh.length(); if (sm > 2.2) slosh.multiplyScalar(2.2 / sm);
+    const m = Math.hypot(ax, ay, az);
+    if (m > 3) st.E = Math.min(3, st.E + (m - 3) * dt * 0.5);
+  }
+
+  function simulate(dt) {
+    const turb = Math.min(st.E, 2.6), t = st.time;
+    const ph1 = t * 0.83, ph2 = t * 1.07 + 1.3, ph3 = t * 0.61 + 2.1, k = 2.6, fs = 0.5 * turb + 0.03;
+    const sx = slosh.x, sy = slosh.y, sz = slosh.z;
+    const relax = 1 - Math.exp(-dt * 3.2);
+    const kick = turb > 0.25 ? (turb - 0.25) * 1.1 * dt : 0;
+    const M = st.M, lim = RIN - 0.014, lim2 = lim * lim;
+    let restChanged = false;
+    for (let i = 0; i < NP; i++) {
+      const i3 = i * 3;
+      let x = pPos[i3], y = pPos[i3 + 1], z = pPos[i3 + 2];
+      if (pRest[i]) {
+        const r = Math.sqrt(x * x + z * z);
+        if (kick > 0 && Math.random() < kick) {
+          pRest[i] = 0; aRest[i] = 0; restChanged = true;
+          pVel[i3] = (Math.random() - 0.5) * 0.9 * turb + sx * 0.6;
+          pVel[i3 + 1] = (0.35 + Math.random() * 0.9) * Math.min(turb, 1.6);
+          pVel[i3 + 2] = (Math.random() - 0.5) * 0.9 * turb + sz * 0.6;
+          pPos[i3 + 1] = snowH(r, M) + 0.012;
+        } else pPos[i3 + 1] = snowH(r, M) + 0.008;
+        continue;
+      }
+      const ux = Math.sin(k * z + ph1) + 0.9 * Math.cos(k * y + ph2);      // ABC flow: divergence-free swirl
+      const uy = 0.8 * Math.sin(k * x + ph3) + Math.cos(k * z + ph1);
+      const uz = 0.9 * Math.sin(k * y + ph2) + 0.8 * Math.cos(k * x + ph3);
+      const f = 0.35 + aSeed[i] * 0.7;
+      let vx = pVel[i3], vy = pVel[i3 + 1], vz = pVel[i3 + 2];
+      vx += (ux * fs + sx * f - vx) * relax;
+      vy += (uy * fs + sy * f - pVt[i] - vy) * relax;
+      vz += (uz * fs + sz * f - vz) * relax;
+      x += vx * dt; y += vy * dt; z += vz * dt;
+      const rr = x * x + y * y + z * z;
+      if (rr > lim2) {
+        const r = Math.sqrt(rr), nx = x / r, ny = y / r, nz = z / r;
+        x = nx * lim; y = ny * lim; z = nz * lim;
+        const vn = vx * nx + vy * ny + vz * nz;
+        if (vn > 0) { vx -= 1.5 * vn * nx; vy -= 1.5 * vn * ny; vz -= 1.5 * vn * nz; }
+      }
+      const gh = snowH(Math.sqrt(x * x + z * z), M) + 0.008;
+      if (y < gh) {
+        y = gh;
+        if (turb < 0.4 && vy < 0.1) { pRest[i] = 1; aRest[i] = 1; restChanged = true; vx = vy = vz = 0; }
+        else vy = Math.abs(vy) * 0.3 + 0.05;
+      }
+      pPos[i3] = x; pPos[i3 + 1] = y; pPos[i3 + 2] = z; pVel[i3] = vx; pVel[i3 + 1] = vy; pVel[i3 + 2] = vz;
+    }
+    posAttr.needsUpdate = true; velAttr.needsUpdate = true;
+    if (restChanged) restAttr.needsUpdate = true;
+  }
+
+  /* ----- input: drag / scripted shake / device motion ----- */
+  const wob = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0 };
+  const lag = { x: 0, y: 0, tx: 0, ty: 0 };
+  let dragging = null, script = null, camDist = 10, viewW = 1, viewH = 1;
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  canvas.addEventListener('pointerdown', (e) => {
+    dragging = { id: e.pointerId, x0: e.clientX, y0: e.clientY };
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    cb.interact && cb.interact();
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragging || e.pointerId !== dragging.id) return;
+    const ppu = viewH / (2 * camDist * tanV);
+    wob.tx = clamp((e.clientX - dragging.x0) / ppu * 0.9, -0.45, 0.45);
+    wob.ty = clamp(-(e.clientY - dragging.y0) / ppu * 0.9, -0.05, 0.4) + 0.06;
+  });
+  const endDrag = (e) => { if (dragging && e.pointerId === dragging.id) { dragging = null; wob.tx = 0; wob.ty = 0; } };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  function shake() { script = { t: 0, dur: 1.5 }; }
+  function deviceAccel(ax, ay, az, dt) {
+    fluidAccel(ax, ay, az, dt);
+    lag.tx = clamp(-ax * 0.004, -0.1, 0.1); lag.ty = clamp(-ay * 0.003, -0.06, 0.06);
+  }
+
+  /* ----- framing ----- */
+  const frame = { sx: 0, sy: 0, tx: 0, ty: 0 };
+  function applyOffset() { camera.setViewOffset(viewW, viewH, viewW * frame.sx, viewH * frame.sy, viewW, viewH); }
+  function layout() {
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+    viewW = w; viewH = h;
+    renderer.setSize(w, h, false);
+    const W = renderer.domElement.width, H = renderer.domElement.height;
+    rt.main.setSize(W, H);
+    const ps = clamp(1.1 / dpr, 0.5, 1), W2 = Math.max(2, Math.round(W * ps)), H2 = Math.max(2, Math.round(H * ps));   // plate ~1 css px
+    rt.plate.setSize(W2, H2); rt.plateBlur.setSize(W2, H2);
+    const W4 = Math.max(2, Math.round(W / 4)), H4 = Math.max(2, Math.round(H / 4)), W8 = Math.max(2, Math.round(W / 8)), H8 = Math.max(2, Math.round(H / 8));
+    rt.bA.setSize(W4, H4); rt.bB.setSize(W4, H4); rt.bC.setSize(W8, H8); rt.bD.setSize(W8, H8);
+    post.dof.uniforms.uTexel.value.set(1 / W2, 1 / H2); post.dof.uniforms.uMaxR.value = Math.max(3, H2 * 0.016);
+    lensMat.uniforms.uTexel.value.set(1 / W2, 1 / H2);
+    post.pre.uniforms.uTexel.value.set(1 / W, 1 / H); post.down.uniforms.uTexel.value.set(1 / W4, 1 / H4);
+    post.final.uniforms.uAspect.value = w / h;
+    const aspect = w / h; camera.aspect = aspect;
+    const portrait = aspect < 0.9;
+    const needW = portrait ? 2.6 : 2.9, needH = portrait ? 3.5 : (mode === 'view' ? 3.6 : 3.15);
+    camDist = Math.max(needH / (2 * tanV), needW / (2 * tanV * aspect));
+    const elev = THREE.MathUtils.degToRad(5), ty = 1.0;
+    camera.position.set(0, ty + Math.sin(elev) * camDist, Math.cos(elev) * camDist);
+    camera.lookAt(0, ty, 0);
+    if (curT) { scene.fog.near = camDist + curT.fog[1]; scene.fog.far = camDist + curT.fog[2]; }
+    applyOffset();
+    camU.uScale.value = H / (2 * tanV); camU.uFocus.value = camDist; camU.uVp.value.set(W, H);
+    post.dof.uniforms.uFocus.value = camDist;
+  }
+  new ResizeObserver(layout).observe(stage);
+  setTheme(themeKey);
+
+  /* ----- main loop ----- */
+  let last = performance.now(), needDome = true, slowT = 0, frames = 0;
+  function update(dt) {
+    st.time += dt;
+    if (script) {
+      script.t += dt; const u = script.t / script.dur;
+      if (u >= 1) { script = null; if (!dragging) { wob.tx = 0; wob.ty = 0; } }
+      else { const env = Math.sin(Math.PI * u), w = Math.PI * 2 * 3.0; wob.tx = Math.sin(script.t * w) * 0.22 * env; wob.ty = 0.1 * env + Math.cos(script.t * w * 2) * 0.03 * env; }
+    }
+    // spring-mounted globe: its acceleration stirs the water
+    const ax = 220 * (wob.tx - wob.x) - 11 * wob.vx, ay = 220 * (wob.ty - wob.y) - 11 * wob.vy;
+    wob.vx += ax * dt; wob.vy += ay * dt; wob.x += wob.vx * dt; wob.y += wob.vy * dt;
+    fluidAccel(ax * 0.25, ay * 0.25, 0, dt);
+    const lk = 1 - Math.exp(-dt * 14);
+    lag.x += (lag.tx - lag.x) * lk; lag.y += (lag.ty - lag.y) * lk;
+    lag.tx *= Math.exp(-dt * 6); lag.ty *= Math.exp(-dt * 6);
+    globe.position.set(wob.x + lag.x, Math.max(0, wob.y + lag.y), 0);
+    globe.rotation.z = clamp(-wob.vx * 0.045 - lag.x * 0.8, -0.28, 0.28);
+    globe.rotation.x = clamp(wob.vy * 0.02, -0.12, 0.12);
+
+    st.E *= Math.exp(-dt * 0.85);
+    slosh.multiplyScalar(Math.exp(-dt * 2.2));
+
+    if (st.autoG) {
+      const a = st.autoG; a.t += dt;
+      if (a.t < 0.6) st.E = Math.max(st.E, 2.4);
+      st.G = clamp((a.t - 0.25) / 1.1, 0, 1);
+      if (a.t > 1.45) { st.autoG = null; st.flash = 1; }
+    } else if (mode === 'view') {
+      if (st.armed && !st.revealed) {
+        const r = clamp((st.E - 0.45) / 1.3, 0, 1);
+        st.P = Math.min(1, st.P + dt * 0.5 * r);
+        if (st.P >= 1) { st.revealed = true; st.flash = 1; cb.reveal && cb.reveal(); }
+      }
+      st.G = clamp((st.P - 0.38) / 0.62, 0, 1);   // the gift surfaces in the second half of the blizzard
+    }
+    const M = lerp(M_HID, M_SHOW, smooth(clamp(st.P / 0.9, 0, 1)));
+    if (needDome || Math.abs(M - st.M) > 1e-5) { st.M = M; updateDome(M); needDome = false; }
+    gift.position.y = GIFT_BASE - (giftH + 0.16) * (1 - easeOutBack(st.G));
+    gift.updateMatrix(); giftU.uMat.value.copy(gift.matrix);
+    giftU.uM.value = st.M;
+    st.flash *= Math.exp(-dt * 1.6);
+    giftU.uFlash.value = st.flash;
+    shadowU.uShadow.value = (gift.visible ? 0.3 : demo.visible ? 0.4 : 0) * smooth(gift.visible ? st.G : 1);
+    simulate(dt);
+    innerMat.uniforms.uTime.value = st.time; outerMat.uniforms.uTime.value = st.time; post.final.uniforms.uTime.value = st.time;
+    innerMat.uniforms.uGlitter.value = 0.75 + st.flash * 2.5;
+    outerMat.uniforms.uGlobe.value.set(globe.position.x, CY + globe.position.y, 0);
+    if (Math.abs(frame.sx - frame.tx) + Math.abs(frame.sy - frame.ty) > 1e-4) {
+      const fk = 1 - Math.exp(-dt * 3.5); frame.sx += (frame.tx - frame.sx) * fk; frame.sy += (frame.ty - frame.sy) * fk; applyOffset();
+    }
+  }
+  function tick(now) {
+    const raw = (now - last) / 1000;
+    let rem = Math.min(0.1, Math.max(0.001, raw)); last = now;
+    while (rem > 1e-4) { const dt = Math.min(0.034, rem); update(dt); rem -= dt; }   // sub-steps keep real-time speed on slow devices
+    placeDecals();
+    renderFrame();
+    // adaptive resolution: step down when frames are consistently slow (ignores tab switches)
+    if (raw < 0.25 && document.visibilityState === 'visible') {
+      frames++; slowT = raw > 0.024 ? slowT + 1 : Math.max(0, slowT - 2);
+      if (frames > 90 && slowT > 45 && dpr > 1) { dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); layout(); slowT = 0; frames = 0; }
+    }
+    cb.frame && cb.frame(st);
+    requestAnimationFrame(tick);
+  }
+  scatter(0.12);
+  requestAnimationFrame(tick);
+
+  /* ----- API ----- */
+  return {
+    state: st, isTouch,
+    on(ev, fn) { cb[ev] = fn; },
+    shake, deviceAccel, setTheme,
+    setShift(x, y) { frame.tx = x; frame.ty = y; },
+    setPlaque(text) { plaqueText = text || 'Merry Christmas'; drawPlaque(); },
+    redrawPlaque() { fontAsked = ''; drawPlaque(); },
+    showDemo(v) { demo.visible = v; },
+    setGift(gi) {
+      if (giftTex) giftTex.dispose(); if (giftNorm) giftNorm.dispose();
+      giftTex = dataTex(gi.rgba, gi.w, gi.h, true, false);
+      giftNorm = makeGiftNormals(gi.rgba, gi.w, gi.h, gi.kind);
+      giftU.map.value = giftTex; giftU.nmap.value = giftNorm;
+      giftDepth.map = giftTex; giftDepth.needsUpdate = true;
+      const a = gi.w / gi.h;
+      let gh = gi.kind === 'card' ? 0.84 : 0.92, gw = gh * a;
+      const maxW = gi.kind === 'card' ? 1.0 : 1.12;
+      if (gw > maxW) { gw = maxW; gh = gw / a; }
+      gift.scale.set(gw, gh, 1); giftH = gh;
+      gift.rotation.set(0, gi.kind === 'card' ? 0.1 : 0, gi.kind === 'card' ? -0.045 : 0);
+      shadowU.uShadowSize.value.set(Math.max(0.18, gw * 0.55), gi.kind === 'card' ? 0.08 : 0.13, GIFT_Z);
+      gift.visible = true; demo.visible = false;
+    },
+    dropIn() { st.G = 0; st.autoG = { t: 0 }; },
+    bury() { st.P = 0; st.G = 0; st.revealed = false; st.E = 0; st.autoG = null; slosh.set(0, 0, 0); st.M = M_HID; updateDome(st.M); scatter(0.05); },
+    arm() { st.armed = true; },
+  };
+}
+
+/* =========================================================
+   image processing: resize → JPEG (small, for the URL) → cut-out
+   ========================================================= */
+async function loadImage(blob) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
+    catch (e) { try { return await createImageBitmap(blob); } catch (e2) { /* fall through */ } }
+  }
+  return await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('decode')); im.src = URL.createObjectURL(blob); });
+}
+function downscale(src, w, h) {
+  let cur = src, cw = src.width, ch = src.height;
+  while (cw > w * 2.2) { const nw = Math.round(cw / 2), nh = Math.round(ch / 2), c = mkCanvas(nw, nh), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, nw, nh); cur = c; cw = nw; ch = nh; }
+  const out = mkCanvas(w, h), g = out.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, h);
+  return out;
+}
+async function makeJpeg(src) {
+  const sw = src.width, sh = src.height; let last = null;
+  for (const md of [360, 300, 250, 210]) {
+    const s = Math.min(1, md / Math.max(sw, sh)), w = Math.max(8, Math.round(sw * s)), h = Math.max(8, Math.round(sh * s));
+    const c = downscale(src, w, h);
+    for (const q of [0.82, 0.74, 0.66, 0.58]) {
+      const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', q)); if (!blob) continue;
+      last = new Uint8Array(await blob.arrayBuffer());
+      if (last.length <= 11500) return last;
+    }
+  }
+  return last;
+}
+function getPixels(img) { const c = mkCanvas(img.width, img.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height); }
+
+function boxBlur(a, w, h) {
+  const t = new Float32Array(a.length), o = new Float32Array(a.length);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let k = -1; k <= 1; k++) { const xx = x + k; if (xx >= 0 && xx < w) { s += a[y * w + xx]; c++; } } t[y * w + x] = s / c; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let k = -1; k <= 1; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += t[yy * w + x]; c++; } } o[y * w + x] = s / c; }
+  return o;
+}
+function bleed(px, w, h) {   // give transparent pixels the colour of nearby opaque ones (no dark fringes)
+  let has = new Uint8Array(w * h); let mr = 0, mg = 0, mb = 0, mc = 0;
+  for (let i = 0; i < w * h; i++) if (px[i * 4 + 3] >= 38) { has[i] = 1; mr += px[i * 4]; mg += px[i * 4 + 1]; mb += px[i * 4 + 2]; mc++; }
+  for (let pass = 0; pass < 6; pass++) {
+    const nh = has.slice();
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; if (has[i]) continue;
+      let r = 0, g = 0, b = 0, c = 0;
+      const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y > 0 ? i - w : -1, y < h - 1 ? i + w : -1];
+      for (const j of nb) if (j >= 0 && has[j]) { r += px[j * 4]; g += px[j * 4 + 1]; b += px[j * 4 + 2]; c++; }
+      if (c) { px[i * 4] = r / c; px[i * 4 + 1] = g / c; px[i * 4 + 2] = b / c; nh[i] = 1; }
+    }
+    has = nh;
+  }
+  if (mc) { mr /= mc; mg /= mc; mb /= mc; for (let i = 0; i < w * h; i++) if (!has[i]) { px[i * 4] = mr; px[i * 4 + 1] = mg; px[i * 4 + 2] = mb; } }
+}
+function cutout(img, tolPct) {
+  const w = img.width, h = img.height, d = img.data, n = w * h;
+  const border = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const med = (k) => { const a = border.map((i) => d[i * 4 + k]).sort((p, q) => p - q); return a[a.length >> 1]; };
+  const br = med(0), bg = med(1), bb = med(2);
+  const tol = 12 + tolPct * 1.0, T2 = tol * tol, T2L = (tol * 1.9) ** 2, STEP2 = (tol * 0.32) ** 2;
+  const dref = (i) => { const r = d[i * 4] - br, g = d[i * 4 + 1] - bg, b = d[i * 4 + 2] - bb; return r * r + g * g + b * b; };
+  const dnb = (i, j) => { const r = d[i * 4] - d[j * 4], g = d[i * 4 + 1] - d[j * 4 + 1], b = d[i * 4 + 2] - d[j * 4 + 2]; return r * r + g * g + b * b; };
+  const bgm = new Uint8Array(n), q = new Int32Array(n); let qh = 0, qt = 0, match = 0;
+  for (const i of border) if (dref(i) < T2) { match++; if (!bgm[i]) { bgm[i] = 1; q[qt++] = i; } }
+  if (match < border.length * 0.35) return null;                       // background is not plain
+  const visit = (j, i) => { if (bgm[j]) return; const dr = dref(j); if (dr < T2 || (dr < T2L && dnb(i, j) < STEP2)) { bgm[j] = 1; q[qt++] = j; } };
+  while (qh < qt) { const i = q[qh++], x = i % w; if (x > 0) visit(i - 1, i); if (x < w - 1) visit(i + 1, i); if (i >= w) visit(i - w, i); if (i < n - w) visit(i + w, i); }
+  // keep the main object, drop specks
+  const lab = new Int32Array(n), sizes = [0]; let L = 0, best = 0;
+  for (let s = 0; s < n; s++) {
+    if (bgm[s] || lab[s]) continue;
+    L++; let size = 0; qh = qt = 0; q[qt++] = s; lab[s] = L;
+    while (qh < qt) { const i = q[qh++], x = i % w; size++; const nb = [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i >= w ? i - w : -1, i < n - w ? i + w : -1]; for (const j of nb) if (j >= 0 && !bgm[j] && !lab[j]) { lab[j] = L; q[qt++] = j; } }
+    sizes.push(size); if (size > best) best = size;
+  }
+  if (best < n * 0.03) return null;
+  const minKeep = Math.max(40, best * 0.04), a = new Float32Array(n); let fg = 0;
+  for (let i = 0; i < n; i++) { const keep = !bgm[i] && sizes[lab[i]] >= minKeep; a[i] = keep ? 1 : 0; fg += a[i]; }
+  if (fg > n * 0.97) return null;
+  let A = boxBlur(boxBlur(a, w, h), w, h);
+  for (let i = 0; i < n; i++) A[i] = clamp((A[i] - 0.3) / 0.55, 0, 1);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (A[y * w + x] > 0.04) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  x0 = Math.max(0, x0 - 2); y0 = Math.max(0, y0 - 2); x1 = Math.min(w - 1, x1 + 2); y1 = Math.min(h - 1, y1 + 1);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, out = new Uint8Array(cw * ch * 4);
+  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+    const si = (y + y0) * w + (x + x0), al = A[si], oi = ((ch - 1 - y) * cw + x) * 4;   // rows flipped for WebGL
+    let r = d[si * 4], g = d[si * 4 + 1], b = d[si * 4 + 2];
+    if (al >= 0.15 && al < 0.98) { r = clamp((r - (1 - al) * br) / al, 0, 255); g = clamp((g - (1 - al) * bg) / al, 0, 255); b = clamp((b - (1 - al) * bb) / al, 0, 255); }
+    out[oi] = r; out[oi + 1] = g; out[oi + 2] = b; out[oi + 3] = Math.round(al * 255);
+  }
+  bleed(out, cw, ch);
+  return { rgba: out, w: cw, h: ch };
+}
+function polaroid(img) {
+  const w = img.width, h = img.height, pad = Math.round(Math.max(w, h) * 0.055), bot = Math.round(pad * 3.4);
+  const W = w + pad * 2, H = h + pad + bot, c = mkCanvas(W, H), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, '#fbf8f2'); gr.addColorStop(1, '#e9e3d6');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  const tmp = mkCanvas(w, h); tmp.getContext('2d').putImageData(img, 0, 0);
+  g.drawImage(tmp, pad, pad);
+  g.strokeStyle = 'rgba(0,0,0,.14)'; g.lineWidth = 1; g.strokeRect(pad + 0.5, pad + 0.5, w - 1, h - 1);
+  const id = g.getImageData(0, 0, W, H), out = new Uint8Array(id.data.length);
+  for (let y = 0; y < H; y++) out.set(id.data.subarray(y * W * 4, (y + 1) * W * 4), (H - 1 - y) * W * 4);
+  return { rgba: out, w: W, h: H };
+}
+function buildGiftImage(imgData, tolPct) {
+  if (tolPct > 0) { const cut = cutout(imgData, tolPct); if (cut) return { ...cut, kind: 'cutout' }; }
+  return { ...polaroid(imgData), kind: 'card', failed: tolPct > 0 };
+}
+
+/* =========================================================
+   sound
+   ========================================================= */
+let actx = null;
+function initAudio() { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { actx = null; } }
+function chime() {
+  if (!actx) return;
+  const t0 = actx.currentTime + 0.02;
+  [1568, 2093, 2637, 3136, 2349, 3520].forEach((f, i) => {
+    const o = actx.createOscillator(), g = actx.createGain(), st = t0 + i * 0.085;
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(0.07, st + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, st + 1.8);
+    o.connect(g).connect(actx.destination); o.start(st); o.stop(st + 1.9);
+  });
+}
+
+
+/* =========================================================
+   app
+   ========================================================= */
+const stage = $('stage'), canvas = $('gl');
+const rawHash = location.hash;
+const payload = rawHash.length > 20 ? decodePayload(rawHash) : null;
+const MODE = payload ? 'view' : 'create';
+document.body.classList.add('mode-' + MODE);
+window.addEventListener('hashchange', () => location.reload());
+
+function applyUiTheme(key) {
+  document.documentElement.dataset.theme = key;
+  $('themeColor').setAttribute('content', THEMES[key].ui);
+}
+let themeKey = 'midnight';
+if (payload) themeKey = THEME_BY_CODE[payload.meta && payload.meta.s] || 'midnight';
+applyUiTheme(themeKey);
+
+let world = null;
+try { world = createWorld(stage, canvas, MODE, themeKey); }
+catch (e) { console.error(e); showFatal('이 기기에서는 3D 스노우볼을 표시할 수 없어요.\n다른 브라우저로 열어 주세요.'); }
+window.__wishReady = true;
+if (world) {
+  window.__wish = world;
+  setTimeout(() => $('loading').classList.add('gone'), 350);
+  document.fonts && Promise.all([document.fonts.load('600 40px "Cormorant Garamond"', 'MERRY CHRISTMAS'), document.fonts.load('500 40px "Noto Serif KR"', '선물')]).then(() => world.redrawPlaque()).catch(() => {});
+  if (MODE === 'view') initView(payload); else initCreate();
+  if (rawHash.length > 20 && !payload) toast('링크가 올바르지 않아요. 새로 만들어 보세요.');
+}
+
+/* ---------------- create ---------------- */
+function initCreate() {
+  const s = { bytes: null, imgData: null, bg: true, tol: 42, link: '', theme: themeKey };
+  world.showDemo(true);
+  world.setShift(0, 0.02);
+  $('previewShake').onclick = () => world.shake();
+
+  // design picker
+  const opts = Array.from(document.querySelectorAll('.theme-opt'));
+  opts.forEach((b) => b.addEventListener('click', () => {
+    const key = b.dataset.key; if (!THEMES[key] || key === s.theme) return;
+    s.theme = key;
+    opts.forEach((o) => o.setAttribute('aria-checked', String(o === b)));
+    applyUiTheme(key); world.setTheme(key); world.shake();
+    refreshLink();
+  }));
+
+  const file = $('file'), drop = $('drop');
+  file.addEventListener('change', () => { if (file.files && file.files[0]) handleFile(file.files[0]); file.value = ''; });
+  ['dragenter', 'dragover'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) handleFile(f); });
+
+  async function handleFile(f) {
+    if (!/^image\//.test(f.type)) { toast('이미지 파일을 선택해 주세요'); return; }
+    drop.classList.add('busy');
+    try {
+      const src = await loadImage(f);
+      const bytes = await makeJpeg(src);
+      if (src.close) src.close();
+      const jpg = new Blob([bytes], { type: 'image/jpeg' });
+      const img = await loadImage(jpg);
+      s.bytes = bytes; s.imgData = getPixels(img);
+      $('thumb').src = URL.createObjectURL(jpg);
+      $('dropEmpty').hidden = true; $('dropFilled').hidden = false; $('bgControls').hidden = false;
+      $('makeBtn').disabled = false; $('makeHint').textContent = '받는 사람이 흔들면 선물이 나타나요';
+      applyGift(true);
+      if (matchMedia('(max-width: 860px)').matches) stage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (e) { console.error(e); toast('사진을 불러오지 못했어요'); }
+    drop.classList.remove('busy');
+  }
+  function applyGift(animate) {
+    if (!s.imgData) return;
+    const gi = buildGiftImage(s.imgData, s.bg ? s.tol : 0);
+    world.setGift(gi);
+    $('bgNote').textContent = s.bg && gi.failed ? '배경이 복잡해서 폴라로이드 카드로 담았어요. 지우는 정도를 올려 보거나 배경이 단순한 사진을 써 보세요.' : '';
+    if (animate) world.dropIn();
+    refreshLink();
+  }
+  const bgToggle = $('bgToggle'), tol = $('tol'), tolRow = $('tolRow');
+  bgToggle.addEventListener('change', () => { s.bg = bgToggle.checked; tolRow.classList.toggle('disabled', !s.bg); applyGift(false); });
+  let tolT = 0;
+  const syncTol = () => { tol.style.setProperty('--p', ((tol.value - tol.min) / (tol.max - tol.min) * 100) + '%'); };
+  syncTol();
+  tol.addEventListener('input', () => { s.tol = +tol.value; syncTol(); clearTimeout(tolT); tolT = setTimeout(() => applyGift(false), 80); });
+
+  let plT = 0;
+  $('fTo').addEventListener('input', () => { clearTimeout(plT); plT = setTimeout(() => { const t = cleanText($('fTo').value, 14); world.setPlaque(t ? 'For ' + t : 'Merry Christmas'); }, 150); refreshLink(); });
+  $('fFrom').addEventListener('input', refreshLink);
+  $('fLink').addEventListener('input', refreshLink);
+  $('fMsg').addEventListener('input', () => { $('msgCount').textContent = $('fMsg').value.length + '/80'; refreshLink(); });
+
+  function buildLink() {
+    const meta = {};
+    const t = cleanText($('fTo').value, 14), f = cleanText($('fFrom').value, 14), m = cleanText($('fMsg').value, 80), l = safeUrl($('fLink').value);
+    if (t) meta.t = t; if (f) meta.f = f; if (m) meta.m = m; if (l) meta.l = l;
+    meta.b = s.bg ? s.tol : 0;
+    meta.s = THEMES[s.theme].code;
+    return location.href.split('#')[0] + '#' + encodePayload(meta, s.bytes);
+  }
+  function refreshLink() {
+    if ($('result').hidden || !s.bytes) return;
+    s.link = buildLink(); $('linkOut').value = s.link; $('openBtn').href = s.link;
+  }
+  $('makeBtn').addEventListener('click', () => {
+    if (!s.bytes) { toast('사진을 먼저 올려 주세요'); return; }
+    if ($('fLink').value.trim() && !safeUrl($('fLink').value)) { toast('선물 링크 주소를 확인해 주세요'); return; }
+    $('result').hidden = false; refreshLink();
+    $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    world.shake();
+  });
+  $('copyBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(s.link); }
+    catch (e) { const i = $('linkOut'); i.focus(); i.select(); document.execCommand('copy'); }
+    toast('링크를 복사했어요');
+  });
+  $('shareBtn').addEventListener('click', async () => {
+    const to = cleanText($('fTo').value, 14);
+    const data = { title: '스노우볼이 도착했어요', text: (to ? to + ', ' : '') + '스노우볼을 흔들어서 열어 봐', url: s.link };
+    if (navigator.share) { try { await navigator.share(data); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(s.link); toast('링크를 복사했어요. 메신저에 붙여넣어 보내세요'); } catch (e) { toast('링크를 길게 눌러 복사해 주세요'); }
+  });
+}
+
+/* ---------------- view (받는 사람) ---------------- */
+async function initView(p) {
+  const meta = p.meta || {};
+  const to = cleanText(meta.t, 14), from = cleanText(meta.f, 14), msg = cleanText(meta.m, 80), link = safeUrl(meta.l);
+  const tolPct = clamp(Math.round(Number(meta.b) || 0), 0, 100);
+  world.bury();
+  world.setPlaque(to ? 'For ' + to : 'Merry Christmas');
+  const portrait = () => innerWidth / innerHeight < 1.1;
+  world.setShift(0, portrait() ? 0.13 : 0.06);   // globe higher while the intro text is up
+
+  $('vIntroTitle').textContent = from ? `${from}님이 보낸\n스노우볼이 도착했어요` : '스노우볼이\n도착했어요';
+  $('vFromTop').textContent = from ? 'From. ' + from : '';
+  $('cTo').textContent = to ? 'To. ' + to : 'Merry Christmas';
+  if (msg) $('cMsg').textContent = msg; else $('cMsg').hidden = true;
+  $('cFrom').textContent = from ? '— ' + from : '';
+  if (link) $('cLink').href = link; else { $('cLink').hidden = true; $('cActions').classList.add('single'); }
+  $('cMake').href = location.pathname;
+
+  try {
+    const bmp = await loadImage(new Blob([p.img], { type: 'image/jpeg' }));
+    world.setGift(buildGiftImage(getPixels(bmp), tolPct));
+  } catch (e) { console.error(e); showFatal('스노우볼 속 사진을 열 수 없어요.\n링크가 중간에 잘리지 않았는지 확인해 주세요.'); return; }
+
+  let motionSeen = false, gEst = null, started = false;
+  function onMotion(e) {
+    let iv = e.interval || 16; if (iv > 1) iv /= 1000; iv = clamp(iv, 0.005, 0.1);
+    let ax, ay, az;
+    const a = e.acceleration;
+    if (a && a.x != null && a.y != null) { ax = a.x; ay = a.y; az = a.z || 0; }
+    else {
+      const g = e.accelerationIncludingGravity; if (!g || g.x == null) return;
+      if (!gEst) gEst = { x: g.x, y: g.y, z: g.z || 0 };
+      gEst.x += (g.x - gEst.x) * 0.08; gEst.y += (g.y - gEst.y) * 0.08; gEst.z += ((g.z || 0) - gEst.z) * 0.08;
+      ax = g.x - gEst.x; ay = g.y - gEst.y; az = (g.z || 0) - gEst.z;
+    }
+    if (!motionSeen && (ax || ay || az)) { motionSeen = true; setHintMode(true); }
+    const ang = ((screen.orientation && screen.orientation.angle) || window.orientation || 0) * Math.PI / 180;
+    const sx = ax * Math.cos(ang) - ay * Math.sin(ang), sy = ax * Math.sin(ang) + ay * Math.cos(ang);
+    world.deviceAccel(clamp(sx, -30, 30), clamp(sy, -30, 30), clamp(az, -30, 30), iv);
+  }
+  function enableMotion() {
+    if (typeof DeviceMotionEvent === 'undefined') return Promise.resolve(false);
+    window.addEventListener('devicemotion', onMotion);   // harmless if the sensor is blocked: no events arrive
+    if (typeof DeviceMotionEvent.requestPermission === 'function') {   // iOS 13+ (and newer Chrome) ask inside the tap
+      return DeviceMotionEvent.requestPermission().then((r) => r === 'granted').catch(() => false);
+    }
+    return Promise.resolve(true);
+  }
+  let baseHint = world.isTouch ? '폰을 흔들어 보세요' : '스노우볼을 잡고 좌우로 흔들어 보세요';
+  function setHintMode(final) {
+    const phone = motionSeen || (world.isTouch && !final);
+    baseHint = phone ? '폰을 흔들어 보세요' : (world.isTouch ? '손가락으로 스노우볼을 좌우로 흔들어 보세요' : '스노우볼을 잡고 좌우로 흔들어 보세요');
+    $('hintIco').className = 'ico ' + (phone ? 'phone' : 'drag');
+    lastText = '';
+  }
+
+  $('vStart').addEventListener('click', () => {
+    initAudio();
+    const mp = enableMotion();            // must start inside the tap (iOS permission)
+    started = true;
+    $('vIntro').classList.add('gone');
+    $('vHint').hidden = false;
+    world.arm();
+    mp.then(() => setTimeout(() => setHintMode(true), 1500));
+    setHintMode(false);
+    world.setShift(0, portrait() ? 0.05 : 0.02);
+  });
+  $('vShake').addEventListener('click', () => world.shake());
+
+  const hint = $('vHint'), hintText = $('vHintText'), bar = $('vBar'), card = $('vCard'), reopen = $('vReopen');
+  let lastText = '';
+  world.on('frame', (st) => {
+    if (!started || st.revealed) return;
+    bar.style.width = (st.P * 100).toFixed(1) + '%';
+    const t = st.P > 0.02 ? (st.E > 0.7 ? '좋아요, 계속 흔들어 주세요' : '조금만 더 흔들어 주세요') : baseHint;
+    if (t !== lastText) { hintText.textContent = t; lastText = t; }
+  });
+  function showCard() {
+    card.classList.add('show'); reopen.hidden = true;
+    const wide = innerWidth >= 900 && innerWidth / innerHeight >= 1.25;
+    world.setShift(wide ? 0.17 : 0, wide ? 0.02 : (portrait() ? 0.17 : 0.1));
+  }
+  function hideCard() {
+    card.classList.remove('show'); reopen.hidden = false;
+    world.setShift(0, portrait() ? 0.05 : 0.02);
+  }
+  world.on('reveal', () => {
+    bar.style.width = '100%';
+    chime();
+    try { navigator.vibrate && navigator.vibrate([18, 40, 70]); } catch (e) { /* ignore */ }
+    hint.classList.add('fade');
+    setTimeout(() => { hint.hidden = true; showCard(); }, 2300);
+  });
+  $('cAgain').addEventListener('click', () => { hideCard(); world.shake(); });
+  reopen.addEventListener('click', showCard);
+  $('cReset').addEventListener('click', () => {
+    card.classList.remove('show'); reopen.hidden = true;
+    world.setShift(0, portrait() ? 0.05 : 0.02);
+    world.bury(); world.arm();
+    lastText = ''; bar.style.width = '0%';
+    hint.hidden = false; hint.classList.remove('fade');
+  });
+}
+</script>
+<script>
+setTimeout(function () { if (!window.__wishReady) { var f = document.getElementById('fatal'); f.hidden = false; f.textContent = '스노우볼을 불러오지 못했어요.\n인터넷 연결을 확인하고 새로고침해 주세요.'; } }, 20000);
+</script>
+</body>
+</html>

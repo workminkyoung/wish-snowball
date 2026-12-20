@@ -1,0 +1,6 @@
+# 배포할 파일만 올립니다 (나머지는 작업용)
+/*
+!/index.html
+!/.nojekyll
+!/.gitignore
+!/README.md
