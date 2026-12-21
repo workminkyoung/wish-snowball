@@ -263,7 +263,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radiu
       <button class="btn primary" id="shareBtn" type="button">공유하기</button>
       <a class="btn ghost" id="openBtn" target="_blank" rel="noopener">받는 화면 보기</a>
     </div>
-    <p class="note">사진은 서버에 올라가지 않고 링크 안에 담겨요.<br>링크를 가진 사람은 누구나 열어볼 수 있어요.</p>
+    <p class="note">사진과 메시지는 90일 동안 보관된 뒤 자동으로 지워져요.<br>링크를 가진 사람은 누구나 열어볼 수 있어요.</p>
   </section>
 
   <footer class="c-foot"><span class="wordmark" style="font-size:12px;color:var(--faint)">Merry Christmas</span></footer>
@@ -330,7 +330,28 @@ function decodePayload(hash) {
   try { const meta = JSON.parse(dec.decode(b64uToBytes(parts[1]))); const img = b64uToBytes(parts[2]); if (img.length < 24) return null; return { meta: meta || {}, img }; }
   catch (e) { return null; }
 }
-const cleanText = (v, n) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, (c) => (c === '\n' ? '\n' : '')).trim().slice(0, n);
+
+/* ---------- short links : #<id> -> payload kept by worker/ (Cloudflare Workers + KV) ---------- */
+const WISH_API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://wish-snowball.workminkyoung.workers.dev';
+const SHORT_ID = /^#([A-Za-z0-9]{10})$/;
+function fetchWithin(url, opts, ms) {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+  return fetch(url, { ...opts, signal: ac.signal }).finally(() => clearTimeout(t));
+}
+async function saveWish(payload) {
+  const r = await fetchWithin(WISH_API + '/w', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: payload }, 15000);
+  if (r.status !== 201) throw new Error('save ' + r.status);
+  const { id } = await r.json();
+  if (!SHORT_ID.test('#' + id)) throw new Error('bad id');
+  return id;
+}
+async function loadWish(id) {   // payload text, or null when the id is unknown or expired
+  const r = await fetchWithin(WISH_API + '/w/' + id, {}, 12000);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('load ' + r.status);
+  return await r.text();
+}
+const cleanText =(v, n) => (typeof v === 'string' ? v : '').replace(/[\u0000-\u001f\u007f]/g, (c) => (c === '\n' ? '\n' : '')).trim().slice(0, n);
 function safeUrl(v) {
   if (typeof v !== 'string' || !v.trim()) return '';
   let s = v.trim();
@@ -1543,11 +1564,11 @@ function downscale(src, w, h) {
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, h);
   return out;
 }
-// The image is most of the link, so keep it small: WebP where the browser can encode it
+// The image is stored with the short link, so it only has to load quickly: WebP where the browser can encode it
 // (about half the bytes of JPEG at the same look), JPEG otherwise (e.g. Safari).
 const IMG_ENC = [
-  { type: 'image/webp', max: 3800, sizes: [320, 288, 256, 224], qs: [0.72, 0.62, 0.52] },
-  { type: 'image/jpeg', max: 6000, sizes: [320, 288, 256, 224], qs: [0.74, 0.64, 0.54] },
+  { type: 'image/webp', max: 24000, sizes: [400, 360, 320], qs: [0.82, 0.72, 0.62] },
+  { type: 'image/jpeg', max: 32000, sizes: [400, 360, 320], qs: [0.82, 0.72, 0.62] },
 ];
 // Browsers embed an sRGB ICC profile (~460 bytes) in canvas exports. Untagged images are read as sRGB anyway,
 // so drop it (and any EXIF/XMP/comment) to save ~600 link characters.
@@ -1705,7 +1726,16 @@ function chime() {
    ========================================================= */
 const stage = $('stage'), canvas = $('gl');
 const rawHash = location.hash;
-const payload = rawHash.length > 20 ? decodePayload(rawHash) : null;
+let payload = rawHash.length > 20 ? decodePayload(rawHash) : null;   // old long links carry the snowball itself
+let loadError = '';
+const shortId = (SHORT_ID.exec(rawHash) || [])[1];
+if (shortId) {
+  try {
+    const text = await loadWish(shortId);
+    payload = text ? decodePayload(text) : null;
+    if (!payload) loadError = '스노우볼을 찾을 수 없어요.\n링크가 잘못되었거나 보관 기간이 지났어요.';
+  } catch (e) { console.error(e); loadError = '스노우볼을 불러오지 못했어요.\n인터넷 연결을 확인하고 다시 열어 주세요.'; }
+}
 const MODE = payload ? 'view' : 'create';
 document.body.classList.add('mode-' + MODE);
 window.addEventListener('hashchange', () => location.reload());
@@ -1719,8 +1749,11 @@ if (payload) themeKey = THEME_BY_CODE[payload.meta && payload.meta.s] || 'midnig
 applyUiTheme(themeKey);
 
 let world = null;
-try { world = createWorld(stage, canvas, MODE, themeKey); }
-catch (e) { console.error(e); showFatal('이 기기에서는 3D 스노우볼을 표시할 수 없어요.\n다른 브라우저로 열어 주세요.'); }
+if (loadError) showFatal(loadError);
+else {
+  try { world = createWorld(stage, canvas, MODE, themeKey); }
+  catch (e) { console.error(e); showFatal('이 기기에서는 3D 스노우볼을 표시할 수 없어요.\n다른 브라우저로 열어 주세요.'); }
+}
 window.__wishReady = true;
 if (world) {
   window.__wish = world;
@@ -1732,7 +1765,7 @@ if (world) {
 
 /* ---------------- create ---------------- */
 function initCreate() {
-  const s = { bytes: null, imgData: null, bg: true, tol: 42, link: '', theme: themeKey };
+  const s = { bytes: null, imgData: null, bg: true, tol: 42, link: '', theme: themeKey, ver: 0, saving: false };
   world.showDemo(true);
   world.setShift(0, 0.02);
   $('previewShake').onclick = () => world.shake();
@@ -1744,7 +1777,7 @@ function initCreate() {
     s.theme = key;
     opts.forEach((o) => o.setAttribute('aria-checked', String(o === b)));
     applyUiTheme(key); world.setTheme(key); world.shake();
-    refreshLink();
+    invalidateLink();
   }));
 
   const file = $('file'), drop = $('drop');
@@ -1777,7 +1810,7 @@ function initCreate() {
     world.setGift(gi);
     $('bgNote').textContent = s.bg && gi.failed ? '배경이 복잡해서 폴라로이드 카드로 담았어요. 지우는 정도를 올려 보거나 배경이 단순한 사진을 써 보세요.' : '';
     if (animate) world.dropIn();
-    refreshLink();
+    invalidateLink();
   }
   const bgToggle = $('bgToggle'), tol = $('tol'), tolRow = $('tolRow');
   bgToggle.addEventListener('change', () => { s.bg = bgToggle.checked; tolRow.classList.toggle('disabled', !s.bg); applyGift(false); });
@@ -1787,27 +1820,44 @@ function initCreate() {
   tol.addEventListener('input', () => { s.tol = +tol.value; syncTol(); clearTimeout(tolT); tolT = setTimeout(() => applyGift(false), 80); });
 
   let plT = 0;
-  $('fTo').addEventListener('input', () => { clearTimeout(plT); plT = setTimeout(() => { const t = cleanText($('fTo').value, 14); world.setPlaque(t ? 'For ' + t : 'Merry Christmas'); }, 150); refreshLink(); });
-  $('fFrom').addEventListener('input', refreshLink);
-  $('fLink').addEventListener('input', refreshLink);
-  $('fMsg').addEventListener('input', () => { $('msgCount').textContent = $('fMsg').value.length + '/80'; refreshLink(); });
+  $('fTo').addEventListener('input', () => { clearTimeout(plT); plT = setTimeout(() => { const t = cleanText($('fTo').value, 14); world.setPlaque(t ? 'For ' + t : 'Merry Christmas'); }, 150); invalidateLink(); });
+  $('fFrom').addEventListener('input', invalidateLink);
+  $('fLink').addEventListener('input', invalidateLink);
+  $('fMsg').addEventListener('input', () => { $('msgCount').textContent = $('fMsg').value.length + '/80'; invalidateLink(); });
 
-  function buildLink() {
+  function buildPayload() {
     const meta = {};
     const t = cleanText($('fTo').value, 14), f = cleanText($('fFrom').value, 14), m = cleanText($('fMsg').value, 80), l = safeUrl($('fLink').value);
     if (t) meta.t = t; if (f) meta.f = f; if (m) meta.m = m; if (l) meta.l = l;
     meta.b = s.bg ? s.tol : 0;
     meta.s = THEMES[s.theme].code;
-    return location.href.split('#')[0] + '#' + encodePayload(meta, s.bytes);
+    return encodePayload(meta, s.bytes);
   }
-  function refreshLink() {
-    if ($('result').hidden || !s.bytes) return;
-    s.link = buildLink(); $('linkOut').value = s.link; $('openBtn').href = s.link;
+  // A link points at a stored copy, so any edit after it was made needs a new link.
+  const makeBtn = $('makeBtn'), MAKE_LABEL = makeBtn.textContent;
+  function showStale() { makeBtn.textContent = '링크 다시 만들기'; $('makeHint').textContent = '내용이 바뀌었어요. 링크를 다시 만들어 주세요'; }
+  function invalidateLink() {
+    s.ver++;
+    if (s.link) { s.link = ''; $('result').hidden = true; showStale(); }
   }
-  $('makeBtn').addEventListener('click', () => {
+  makeBtn.addEventListener('click', async () => {
     if (!s.bytes) { toast('사진을 먼저 올려 주세요'); return; }
     if ($('fLink').value.trim() && !safeUrl($('fLink').value)) { toast('선물 링크 주소를 확인해 주세요'); return; }
-    $('result').hidden = false; refreshLink();
+    if (s.saving) return;
+    if (!s.link) {
+      const ver = s.ver, label = makeBtn.textContent;
+      s.saving = true; makeBtn.disabled = true; makeBtn.textContent = '링크 만드는 중…';
+      let id = '';
+      try { id = await saveWish(buildPayload()); }
+      catch (e) { console.error(e); toast('링크를 만들지 못했어요. 잠시 후 다시 눌러 주세요'); }
+      s.saving = false; makeBtn.disabled = false; makeBtn.textContent = label;
+      if (!id) return;
+      if (ver !== s.ver) { showStale(); return; }   // edited while saving
+      s.link = location.href.split('#')[0] + '#' + id;
+      $('linkOut').value = s.link; $('openBtn').href = s.link;
+      makeBtn.textContent = MAKE_LABEL; $('makeHint').textContent = '받는 사람이 흔들면 선물이 나타나요';
+    }
+    $('result').hidden = false;
     $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
     world.shake();
   });
