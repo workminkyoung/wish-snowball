@@ -1,0 +1,15 @@
+name = "wish-snowball"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+# Pages allowed to create snowballs (comma separated)
+ALLOWED_ORIGINS = "https://workminkyoung.github.io,http://localhost:8790,http://127.0.0.1:8790"
+# Days a snowball is kept before KV deletes it (keep in sync with the note in index.html)
+TTL_DAYS = "90"
+
+[[kv_namespaces]]
+binding = "WISHES"
+# Created with: npx wrangler kv namespace create WISHES
+id = "7b594216dbe24a0b98c4c43357897281"

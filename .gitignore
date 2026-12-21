@@ -4,3 +4,7 @@
 !/.nojekyll
 !/.gitignore
 !/README.md
+!/worker/
+/worker/.wrangler/
+/worker/node_modules/
+/worker/.dev.vars
